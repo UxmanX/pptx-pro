@@ -1,0 +1,48 @@
+{
+  "$schema": "https://claude.ai/schemas/marketplace.schema.json",
+  "name": "uxmanx-pptx-pro",
+  "owner": {
+    "name": "Usman Saleem",
+    "url": "https://github.com/UxmanX"
+  },
+  "metadata": {
+    "description": "Official Claude Code plugin marketplace for pptx-pro — deterministic PowerPoint engineering, layout auditing, template optimization, and MCP tools.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "pptx-pro",
+      "description": "Deterministic JSON Slide DSL, AABB geometry collision & overflow auditor, closed-loop auto-patcher, MP4-stub template optimizer, bundled Agent Skill (skills/pptx-pro), and MCP server (pptx-pro-mcp).",
+      "version": "0.1.0",
+      "author": {
+        "name": "Usman Saleem",
+        "url": "https://github.com/UxmanX"
+      },
+      "homepage": "https://github.com/UxmanX/pptx-pro",
+      "repository": "https://github.com/UxmanX/pptx-pro",
+      "license": "MIT",
+      "keywords": [
+        "pptx",
+        "powerpoint",
+        "python-pptx",
+        "mcp",
+        "slides",
+        "layout-validation"
+      ],
+      "source": "./",
+      "skills": [
+        "./skills/pptx-pro"
+      ],
+      "mcpServers": {
+        "pptx-pro": {
+          "command": "uvx",
+          "args": [
+            "--from",
+            "pptx-pro[mcp]",
+            "pptx-pro-mcp"
+          ]
+        }
+      }
+    }
+  ]
+}

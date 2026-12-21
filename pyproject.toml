@@ -1,0 +1,95 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pptx-pro"
+version = "0.1.0"
+description = "Deterministic Python JSON Slide DSL, AABB geometry collision auditor, auto-patcher, MP4-stub template optimizer, CLI & MCP server for AI-safe PowerPoint generation."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Usman Saleem" },
+]
+keywords = [
+    "pptx",
+    "powerpoint",
+    "python-pptx",
+    "mcp",
+    "mcp-server",
+    "ai-agents",
+    "slide-generation",
+    "layout-validation",
+    "json-dsl",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics :: Presentation",
+    "Topic :: Office/Business",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "python-pptx>=0.6.23",
+    "matplotlib>=3.7",
+    "Pillow>=10.0",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+mcp = [
+    "mcp>=1.0",
+]
+pdf = [
+    "pymupdf>=1.24",
+]
+vlm = [
+    "google-genai>=1.0",
+]
+windows = [
+    "pywin32>=306; sys_platform == 'win32'",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "build>=1.2",
+    "twine>=5.0",
+]
+all = [
+    "mcp>=1.0",
+    "pymupdf>=1.24",
+    "google-genai>=1.0",
+]
+
+[project.scripts]
+pptx-pro = "pptx_pro.cli:main"
+pptx-pro-mcp = "pptx_pro.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/UxmanX/pptx-pro"
+Repository = "https://github.com/UxmanX/pptx-pro"
+Issues = "https://github.com/UxmanX/pptx-pro/issues"
+Documentation = "https://github.com/UxmanX/pptx-pro#readme"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

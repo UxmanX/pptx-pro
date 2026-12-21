@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.uxmanx/pptx-pro",
+  "title": "PPTX-Pro",
+  "description": "Deterministic PowerPoint engineering MCP server: Pydantic JSON Slide DSL, AABB geometry & Pillow font-metrics overflow auditing, closed-loop auto-patching, 300-DPI Matplotlib compilation, MP4-stub template optimization, and slide rendering.",
+  "websiteUrl": "https://github.com/UxmanX/pptx-pro",
+  "repository": {
+    "url": "https://github.com/UxmanX/pptx-pro",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "pptx-pro",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--from",
+          "value": "pptx-pro[mcp]"
+        }
+      ],
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "pptx-pro-mcp"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "GEMINI_API_KEY",
+          "description": "Optional Google Gemini API key for Stage B VLM aesthetic auditing (deterministic offline heuristic fallback is used when unset).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

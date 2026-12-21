@@ -1,0 +1,52 @@
+# pptx-pro
+
+> Deterministic Python JSON Slide DSL, AABB geometry & Pillow font-metrics collision auditor, closed-loop auto-patcher, MP4-stub template optimizer, CLI (`--json`), MCP server (`pptx-pro-mcp`), and Agent Skill for AI-safe PowerPoint (`.pptx`) generation.
+
+## Install
+
+- Python / CLI: `pip install pptx-pro`
+- Python + MCP Server: `pip install "pptx-pro[mcp]"`
+- Zero-install MCP Server: `uvx --from "pptx-pro[mcp]" pptx-pro-mcp`
+- Agent Skill: `npx skills add UxmanX/pptx-pro`
+- Claude Code Plugin: `/plugin marketplace add UxmanX/pptx-pro` then `/plugin install pptx-pro@uxmanx-pptx-pro`
+
+## Core Pipeline
+
+1. **Schema (`pptx_pro.dsl`)**: Generate or validate a 16:9 (`13.333" x 7.5"`) Pydantic v2 `PresentationDSL` JSON spec (`pptx-pro schema --json` or MCP `get_slide_dsl_schema`).
+2. **Stage A Geometry Audit (`pptx_pro.geometry`)**: Detect AABB element overlaps (IoU), 4-edge margin breaches, Pillow glyph-metrics text overflows, whitespace ratio (30%–65% target), and center-of-mass balance (`pptx-pro audit deck.json --json` or MCP `audit_deck_geometry`).
+3. **Auto-Patch (`pptx_pro.patcher`)**: Iteratively apply parametric layout patches (`shift`, `reposition`, `resize`, `adjust_font`, `replace_text`, `set_color`) until zero layout violations remain (`pptx-pro patch deck.json -o fixed.json --json` or MCP `auto_fix_deck_layout`).
+4. **Compile (`pptx_pro.compiler`)**: Compile validated JSON DSL into `.pptx` with 300-DPI in-memory Matplotlib charts, KPI rows, and styled tables (`pptx-pro compile fixed.json -o out.pptx --json` or MCP `compile_presentation`).
+5. **Render & Stage B Visual Audit (`pptx_pro.renderer`, `pptx_pro.auditor`)**: Render slides to PNG via LibreOffice + PyMuPDF (cross-platform) or PowerPoint COM (Windows), then optionally run 5-slide batched Gemini VLM or offline heuristic visual critique (`pptx-pro render out.pptx -o ./slides --json` or MCP `render_slides_to_png`).
+6. **Template Optimizer (`pptx_pro.template_optimizer`)**: Inspect `ppt/media/*` (`pptx-pro inventory template.pptx --json` / MCP `inventory_pptx_media`) and replace heavy embedded videos with valid 36-byte ISO/IEC 14496-12 MP4 stubs (`ftyp` + `free`) + purge unreferenced assets (`pptx-pro optimize template.pptx -o slim.pptx --json` / MCP `optimize_pptx_template`).
+
+## CLI Commands (all support `--json`)
+
+- `pptx-pro schema --json`: Print Pydantic v2 JSON Schema for `PresentationDSL`
+- `pptx-pro sample -o deck.json --json`: Write a sample Q4 Engineering & Product Review DSL
+- `pptx-pro audit deck.json --json`: Run Stage A deterministic geometry audit
+- `pptx-pro patch deck.json -o fixed.json --json`: Auto-resolve geometry/overflow violations
+- `pptx-pro compile deck.json -o output.pptx --json`: Compile DSL JSON into `.pptx`
+- `pptx-pro render output.pptx -o ./pngs --json`: Render slides to PNG previews (and optional `--pdf`)
+- `pptx-pro visual-audit deck.json --images-dir ./pngs --json`: Stage B 5-slide batched VLM / offline heuristic visual audit
+- `pptx-pro inventory template.pptx --json`: Inspect media files, video sizes, and references
+- `pptx-pro optimize template.pptx -o slim.pptx --json`: Strip bloated videos via 36-byte ISO MP4 stubs & purge orphaned media
+- `pptx-pro improve legacy.pptx -o modern.pptx --theme modern_slate --json`: Restyle an existing `.pptx` deck
+
+## MCP Tools (`pptx-pro-mcp`)
+
+- `get_slide_dsl_schema`
+- `audit_deck_geometry`
+- `auto_fix_deck_layout`
+- `compile_presentation`
+- `optimize_pptx_template`
+- `inventory_pptx_media`
+- `render_slides_to_png`
+
+## Key Documentation & Manifests
+
+- [README.md](https://github.com/UxmanX/pptx-pro/blob/main/README.md): Overview, feature comparison, architecture diagram, and quickstart
+- [AGENTS.md](https://github.com/UxmanX/pptx-pro/blob/main/AGENTS.md): Agent architecture guide, module map, and exact CLI/MCP contracts
+- [SKILL.md](https://github.com/UxmanX/pptx-pro/blob/main/SKILL.md): Agent Skills standard workflow instructions
+- [docs/mcp-setup.md](https://github.com/UxmanX/pptx-pro/blob/main/docs/mcp-setup.md): Copy-paste MCP configs for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Antigravity, and Hermes
+- [examples/sample_deck.json](https://github.com/UxmanX/pptx-pro/blob/main/examples/sample_deck.json): Complete working Presentation DSL example
+- [server.json](https://github.com/UxmanX/pptx-pro/blob/main/server.json): Official MCP Registry manifest (`io.github.uxmanx/pptx-pro`)

@@ -1,0 +1,17 @@
+# Smithery MCP server manifest: https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      geminiApiKey:
+        type: string
+        title: Gemini API Key (Optional)
+        description: Optional Google Gemini API key for Stage B vision-language aesthetic auditing. Omit to run fully offline with deterministic geometry and heuristic scoring.
+    required: []
+  commandFunction: |-
+    (config) => ({
+      command: "uvx",
+      args: ["--from", "pptx-pro[mcp]", "pptx-pro-mcp"],
+      env: config && config.geminiApiKey ? { GEMINI_API_KEY: config.geminiApiKey } : {}
+    })

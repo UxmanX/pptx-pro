@@ -1,0 +1,384 @@
+{
+  "meta": {
+    "title": "Q4 Engineering & Product Review",
+    "subtitle": "Platform Reliability, Delivery Velocity & Q1 Roadmap",
+    "client": "Engineering Leadership",
+    "author": "Platform Engineering",
+    "date": "Q4 2026",
+    "aspect_ratio": "16:9",
+    "slide_width": 13.333,
+    "slide_height": 7.5,
+    "theme": {
+      "primary_color": "#2563EB",
+      "secondary_color": "#0F172A",
+      "accent_color": "#0EA5E9",
+      "background_color": "#FFFFFF",
+      "card_bg_color": "#F8FAFC",
+      "card_border_color": "#E2E8F0",
+      "text_primary_color": "#0F172A",
+      "text_secondary_color": "#64748B",
+      "highlight_red_color": "#DC2626",
+      "highlight_green_color": "#10B981",
+      "highlight_amber_color": "#F59E0B",
+      "font_title": "Segoe UI",
+      "font_body": "Segoe UI"
+    },
+    "template_path": null
+  },
+  "slides": [
+    {
+      "id": "slide_exec_summary",
+      "layout": "kpi_grid",
+      "title": "Q4 Engineering & Product Performance",
+      "category": "Executive Summary",
+      "subtitle": "Platform reliability, delivery velocity, and roadmap milestones across Q4.",
+      "notes": "Highlight zero P1 incidents across 120 days and strong CI/CD velocity gains.",
+      "template_slide_idx": null,
+      "elements": [
+        {
+          "id": "kpi_row_q4",
+          "type": "kpi_row",
+          "left": 0.8,
+          "top": 1.6,
+          "width": 11.72,
+          "height": 1.1,
+          "z_index": 0,
+          "is_container": false,
+          "columns": 4,
+          "gap": 0.24,
+          "card_width": 2.75,
+          "card_height": 1.1,
+          "start_left": 0.8,
+          "start_top": 1.6,
+          "cards": [
+            {
+              "id": "kpi_uptime",
+              "type": "kpi_card",
+              "left": 0.8,
+              "top": 1.6,
+              "width": 2.75,
+              "height": 1.1,
+              "z_index": 0,
+              "is_container": false,
+              "title": "Platform Uptime",
+              "value": "99.98%",
+              "subtitle": "+0.04% vs Q3 SLA",
+              "accent_color": "#10B981",
+              "bg_color": null,
+              "border_color": null
+            },
+            {
+              "id": "kpi_deploys",
+              "type": "kpi_card",
+              "left": 3.79,
+              "top": 1.6,
+              "width": 2.75,
+              "height": 1.1,
+              "z_index": 0,
+              "is_container": false,
+              "title": "Deploy Frequency",
+              "value": "42 / wk",
+              "subtitle": "+28% QoQ Velocity",
+              "accent_color": "#2563EB",
+              "bg_color": null,
+              "border_color": null
+            },
+            {
+              "id": "kpi_latency",
+              "type": "kpi_card",
+              "left": 6.78,
+              "top": 1.6,
+              "width": 2.75,
+              "height": 1.1,
+              "z_index": 0,
+              "is_container": false,
+              "title": "P95 API Latency",
+              "value": "84 ms",
+              "subtitle": "-31% After Cache v2",
+              "accent_color": "#0EA5E9",
+              "bg_color": null,
+              "border_color": null
+            },
+            {
+              "id": "kpi_incidents",
+              "type": "kpi_card",
+              "left": 9.77,
+              "top": 1.6,
+              "width": 2.75,
+              "height": 1.1,
+              "z_index": 0,
+              "is_container": false,
+              "title": "P1 Incidents",
+              "value": "0",
+              "subtitle": "120 Days Zero Sev-1",
+              "accent_color": "#0F172A",
+              "bg_color": null,
+              "border_color": null
+            }
+          ]
+        },
+        {
+          "id": "table_q4_milestones",
+          "type": "table",
+          "left": 0.8,
+          "top": 3.0,
+          "width": 11.72,
+          "height": 3.6,
+          "z_index": 0,
+          "is_container": false,
+          "headers": [
+            "Workstream",
+            "Owner",
+            "Q4 Milestone",
+            "Adoption / Metric",
+            "Status"
+          ],
+          "rows": [
+            [
+              "Core Platform",
+              "Infra Team",
+              "Multi-Region Active-Active",
+              "99.98% uptime",
+              "Complete"
+            ],
+            [
+              "Data Pipeline",
+              "Data Eng",
+              "Streaming CDC Ingestion",
+              "1.4M events/min",
+              "Complete"
+            ],
+            [
+              "Developer Experience",
+              "DevEx",
+              "Zero-Config CI Runners",
+              "-41% build time",
+              "Complete"
+            ],
+            [
+              "Search & Indexing",
+              "Retrieval",
+              "Hybrid Vector Reranker",
+              "68% rollout",
+              "At Risk"
+            ]
+          ],
+          "col_widths": null,
+          "header_bg": "#2563EB",
+          "header_fg": null,
+          "alt_row_bg": null,
+          "base_row_bg": null,
+          "highlight_red": "#DC2626",
+          "chronic_column": 4,
+          "chronic_values": [
+            "At Risk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slide_delivery_velocity",
+      "layout": "two_column",
+      "title": "Quarterly Throughput & Architecture Roadmap",
+      "category": "Delivery Analytics",
+      "subtitle": "Completed roadmap epics by quarter alongside top Q1 architecture priorities.",
+      "notes": null,
+      "template_slide_idx": null,
+      "elements": [
+        {
+          "id": "velocity_chart",
+          "type": "chart",
+          "left": 0.8,
+          "top": 1.6,
+          "width": 5.6,
+          "height": 4.9,
+          "z_index": 0,
+          "is_container": false,
+          "chart_type": "grouped_bar",
+          "chart_title": "Completed Epics by Track (Q1-Q4)",
+          "categories": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "series": [
+            {
+              "name": "Product Features",
+              "values": [
+                14.0,
+                18.0,
+                22.0,
+                27.0
+              ],
+              "color": "#2563EB"
+            },
+            {
+              "name": "Platform & Infra",
+              "values": [
+                9.0,
+                11.0,
+                13.0,
+                16.0
+              ],
+              "color": "#0EA5E9"
+            }
+          ],
+          "xlabel": "",
+          "ylabel": "Epics Shipped",
+          "dpi": 300,
+          "show_legend": true,
+          "show_values": true,
+          "palette": null
+        },
+        {
+          "id": "roadmap_table",
+          "type": "table",
+          "left": 6.8,
+          "top": 1.6,
+          "width": 5.7,
+          "height": 4.9,
+          "z_index": 0,
+          "is_container": false,
+          "headers": [
+            "Initiative",
+            "Target",
+            "Impact",
+            "Risk"
+          ],
+          "rows": [
+            [
+              "Edge Cache Mesh",
+              "Q1 W4",
+              "-25ms P95",
+              "Low"
+            ],
+            [
+              "SDK v3 Migration",
+              "Q1 W8",
+              "3x throughput",
+              "Medium"
+            ],
+            [
+              "Hybrid Search GA",
+              "Q1 W6",
+              "+18% recall",
+              "Critical"
+            ],
+            [
+              "SOC2 Type II Auto",
+              "Q1 W10",
+              "Continuous",
+              "Low"
+            ]
+          ],
+          "col_widths": null,
+          "header_bg": "#0F172A",
+          "header_fg": null,
+          "alt_row_bg": null,
+          "base_row_bg": null,
+          "highlight_red": "#DC2626",
+          "chronic_column": 3,
+          "chronic_values": [
+            "Critical"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slide_latency_takeaways",
+      "layout": "two_column",
+      "title": "API Latency Trajectory & Q1 Commitments",
+      "category": "Reliability & Outlook",
+      "subtitle": "Sustained tail-latency reduction and prioritized engineering commitments.",
+      "notes": null,
+      "template_slide_idx": null,
+      "elements": [
+        {
+          "id": "latency_split",
+          "type": "two_column_split",
+          "left": 0.8,
+          "top": 1.6,
+          "width": 11.7,
+          "height": 4.8,
+          "z_index": 0,
+          "is_container": false,
+          "split_gap": 0.4,
+          "left_width": 5.6,
+          "right_width": 5.7,
+          "left_element": {
+            "id": "latency_line_chart",
+            "type": "chart",
+            "left": 0.8,
+            "top": 1.2,
+            "width": 5.7,
+            "height": 3.8,
+            "z_index": 0,
+            "is_container": false,
+            "chart_type": "line",
+            "chart_title": "P95 API Latency vs SLA Target (ms)",
+            "categories": [
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
+            ],
+            "series": [
+              {
+                "name": "P95 Latency",
+                "values": [
+                  148.0,
+                  132.0,
+                  121.0,
+                  84.0
+                ],
+                "color": "#2563EB"
+              },
+              {
+                "name": "SLA Target",
+                "values": [
+                  120.0,
+                  120.0,
+                  120.0,
+                  100.0
+                ],
+                "color": "#10B981"
+              }
+            ],
+            "xlabel": "",
+            "ylabel": "Milliseconds",
+            "dpi": 300,
+            "show_legend": true,
+            "show_values": true,
+            "palette": null
+          },
+          "right_element": {
+            "id": "q1_takeaways_box",
+            "type": "textbox",
+            "left": 0.8,
+            "top": 1.2,
+            "width": 5.7,
+            "height": 3.8,
+            "z_index": 0,
+            "is_container": false,
+            "text": "Key Q1 Engineering Commitments:",
+            "font_size": 13.0,
+            "font_bold": false,
+            "font_color": null,
+            "font_name": null,
+            "align": "LEFT",
+            "bg_color": "#F8FAFC",
+            "border_color": "#E2E8F0",
+            "bullet_points": [
+              "Complete Hybrid Vector Search rollout across 100% of production shards by Week 6.",
+              "Maintain P95 latency below 85 ms while supporting 2x peak request volume.",
+              "Automate continuous compliance evidence collection for SOC2 Type II renewal.",
+              "Ship SDK v3 migration codemods and interactive developer onboarding guides."
+            ],
+            "paragraphs": null
+          }
+        }
+      ]
+    }
+  ]
+}
