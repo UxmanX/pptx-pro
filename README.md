@@ -230,6 +230,17 @@ print(f"{stats['original_size_mb']} MB -> {stats['new_size_mb']} MB ({stats['sav
 
 ---
 
+## Try & Inspect on Glama
+
+`pptx-pro` is listed on the **[Glama MCP Server Directory (`UxmanX/pptx-pro`)](https://glama.ai/mcp/servers/UxmanX/pptx-pro)** with a root `Dockerfile` for containerized inspection. Before installing locally, you can:
+
+- Browse all 13 MCP tools, parameter schemas, and live quality scores on the **[Glama server page](https://glama.ai/mcp/servers/UxmanX/pptx-pro)**
+- Test the server interactively online using **[Glama MCP Inspector](https://glama.ai/mcp/inspector)**
+
+[![Glama MCP Server](https://glama.ai/mcp/servers/UxmanX/pptx-pro/badges/score.svg)](https://glama.ai/mcp/servers/UxmanX/pptx-pro)
+
+---
+
 ## Research Foundations
 
 `pptx-pro`'s decoupled "Design First, Verify Geometrically, Compile Once" architecture builds on ideas from:

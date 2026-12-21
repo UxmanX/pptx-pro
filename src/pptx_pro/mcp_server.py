@@ -29,7 +29,9 @@ import argparse
 import json
 import os
 import sys
-from typing import Any, Callable, Dict, List, Optional, TextIO, Tuple, Union
+from typing import Annotated, Any, Callable, Dict, List, Literal, Optional, TextIO, Tuple, Union
+
+from pydantic import Field
 
 from . import __version__
 from .compiler import compile_presentation_dsl
@@ -54,12 +56,13 @@ from .themes import list_themes as _list_themes
 SERVER_NAME = "pptx-pro"
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INSTRUCTIONS = (
-    "Deterministic PowerPoint engineering workflow: "
-    "A) Audit/repair ANY existing .pptx with lint_pptx_file, inspect_pptx_file, and fix_pptx_file. "
-    "B) Build zero-coordinate decks fast via list_themes, list_layout_blueprints, and compile_markdown_deck "
-    "(with native editable PowerPoint charts, rich text, and speaker notes). "
-    "C) For custom JSON layouts, use get_slide_dsl_schema -> audit_deck_geometry -> auto_fix_deck_layout -> compile_presentation. "
-    "D) Render previews via render_slides_to_png or shrink heavy templates via inventory_pptx_media and optimize_pptx_template."
+    "Deterministic PowerPoint (.pptx) engineering server with 13 local tools across four disjoint areas: "
+    "1) Existing .pptx files on disk: lint_pptx_file (read-only audit), inspect_pptx_file (read-only structure extraction), "
+    "fix_pptx_file (direct bounds/overflow repair), inventory_pptx_media (read-only media scan), optimize_pptx_template (36-byte MP4-stub shrinking), "
+    "and render_slides_to_png (PNG/PDF export). "
+    "2) Zero-coordinate authoring: list_themes, list_layout_blueprints, and compile_markdown_deck (Markdown -> 16:9 .pptx with native editable charts). "
+    "3) Precision PresentationDSL JSON specs: get_slide_dsl_schema, audit_deck_geometry (read-only), auto_fix_deck_layout, and compile_presentation. "
+    "All tools operate on local files with zero external network calls."
 )
 
 
@@ -92,18 +95,39 @@ def _load_dsl(
 
 
 def get_slide_dsl_schema() -> Dict[str, Any]:
-    """Return the complete Pydantic v2 JSON Schema for PresentationDSL."""
+    """Return the Pydantic v2 JSON Schema for PresentationDSL precision specs."""
     return export_json_schema()
 
 
 def audit_deck_geometry(
-    dsl_json: Optional[Union[str, Dict[str, Any]]] = None,
-    dsl_path: Optional[str] = None,
-    use_font_metrics: bool = True,
-    margin_left: float = 0.5,
-    margin_right: float = 0.5,
-    margin_top: float = 0.5,
-    margin_bottom: float = 0.5,
+    dsl_json: Annotated[
+        Optional[Union[str, Dict[str, Any]]],
+        Field(description="PresentationDSL specification as a JSON string or dict. Provide either dsl_json or dsl_path."),
+    ] = None,
+    dsl_path: Annotated[
+        Optional[str],
+        Field(description="Local file path to a PresentationDSL JSON file. Provide either dsl_path or dsl_json."),
+    ] = None,
+    use_font_metrics: Annotated[
+        bool,
+        Field(description="Use Pillow TrueType glyph metrics for text-fit overflow estimation instead of character heuristics."),
+    ] = True,
+    margin_left: Annotated[
+        float,
+        Field(ge=0.0, description="Left safe margin in inches for 16:9 (13.333 x 7.5 in) slides."),
+    ] = 0.5,
+    margin_right: Annotated[
+        float,
+        Field(ge=0.0, description="Right safe margin in inches."),
+    ] = 0.5,
+    margin_top: Annotated[
+        float,
+        Field(ge=0.0, description="Top safe margin in inches."),
+    ] = 0.5,
+    margin_bottom: Annotated[
+        float,
+        Field(ge=0.0, description="Bottom safe margin in inches."),
+    ] = 0.5,
 ) -> Dict[str, Any]:
     """Run Stage A deterministic AABB collision, margin, Pillow text-overflow, whitespace, and balance audit."""
     dsl = _load_dsl(dsl_json=dsl_json, dsl_path=dsl_path)
@@ -119,11 +143,26 @@ def audit_deck_geometry(
 
 
 def auto_fix_deck_layout(
-    dsl_json: Optional[Union[str, Dict[str, Any]]] = None,
-    dsl_path: Optional[str] = None,
-    output_path: Optional[str] = None,
-    max_iterations: int = 5,
-    use_font_metrics: bool = True,
+    dsl_json: Annotated[
+        Optional[Union[str, Dict[str, Any]]],
+        Field(description="PresentationDSL specification as a JSON string or dict. Provide either dsl_json or dsl_path."),
+    ] = None,
+    dsl_path: Annotated[
+        Optional[str],
+        Field(description="Local file path to a PresentationDSL JSON file. Provide either dsl_path or dsl_json."),
+    ] = None,
+    output_path: Annotated[
+        Optional[str],
+        Field(description="Optional destination path to save the repaired PresentationDSL JSON file (overwrites if it exists)."),
+    ] = None,
+    max_iterations: Annotated[
+        int,
+        Field(ge=1, le=20, description="Maximum closed-loop audit-and-patch solver iterations."),
+    ] = 5,
+    use_font_metrics: Annotated[
+        bool,
+        Field(description="Use Pillow TrueType glyph metrics when measuring text overflow during patching."),
+    ] = True,
 ) -> Dict[str, Any]:
     """Run the closed-loop parametric patcher until collisions, margin breaches, and text overflows are resolved."""
     dsl = _load_dsl(dsl_json=dsl_json, dsl_path=dsl_path)
@@ -154,15 +193,42 @@ def auto_fix_deck_layout(
 
 
 def compile_presentation(
-    output_path: str,
-    dsl_json: Optional[Union[str, Dict[str, Any]]] = None,
-    dsl_path: Optional[str] = None,
-    run_pre_check: bool = True,
-    auto_fix: bool = True,
-    export_pdf: bool = False,
-    export_png: bool = False,
-    png_dir: Optional[str] = None,
-    renderer_backend: str = "auto",
+    output_path: Annotated[
+        str,
+        Field(description="Destination local file path for the compiled .pptx file (overwrites if it exists)."),
+    ],
+    dsl_json: Annotated[
+        Optional[Union[str, Dict[str, Any]]],
+        Field(description="PresentationDSL specification as a JSON string or dict. Provide either dsl_json or dsl_path."),
+    ] = None,
+    dsl_path: Annotated[
+        Optional[str],
+        Field(description="Local file path to a PresentationDSL JSON file. Provide either dsl_path or dsl_json."),
+    ] = None,
+    run_pre_check: Annotated[
+        bool,
+        Field(description="Run Stage A deterministic geometry pre-check before compiling the .pptx."),
+    ] = True,
+    auto_fix: Annotated[
+        bool,
+        Field(description="Automatically patch Stage A geometry violations before compiling."),
+    ] = True,
+    export_pdf: Annotated[
+        bool,
+        Field(description="Also export a vector PDF next to the compiled .pptx using the configured renderer."),
+    ] = False,
+    export_png: Annotated[
+        bool,
+        Field(description="Also render per-slide PNG previews after compilation."),
+    ] = False,
+    png_dir: Annotated[
+        Optional[str],
+        Field(description="Optional output directory for rendered slide PNGs when export_png is true."),
+    ] = None,
+    renderer_backend: Annotated[
+        Literal["auto", "libreoffice", "com"],
+        Field(description="Slide rendering backend used when export_pdf or export_png is true."),
+    ] = "auto",
 ) -> Dict[str, Any]:
     """Compile a PresentationDSL specification into a 16:9 .pptx deck with native editable charts or 300-DPI Matplotlib."""
     dsl = _load_dsl(dsl_json=dsl_json, dsl_path=dsl_path)
@@ -187,11 +253,26 @@ def compile_presentation(
 
 
 def optimize_pptx_template(
-    source_path: str,
-    output_path: str,
-    strip_videos: bool = True,
-    strip_unreferenced: bool = True,
-    video_strategy: str = "stub",
+    source_path: Annotated[
+        str,
+        Field(description="Path to the input .pptx template file to shrink."),
+    ],
+    output_path: Annotated[
+        str,
+        Field(description="Destination path for the optimized .pptx file (overwrites if it exists; source is untouched)."),
+    ],
+    strip_videos: Annotated[
+        bool,
+        Field(description="Replace or remove embedded video files inside ppt/media/."),
+    ] = True,
+    strip_unreferenced: Annotated[
+        bool,
+        Field(description="Delete orphaned ppt/media/* files not referenced by any .rels XML part."),
+    ] = True,
+    video_strategy: Annotated[
+        Literal["stub", "remove"],
+        Field(description="'stub' replaces videos with a valid 36-byte ISO/IEC 14496-12 MP4 stub (zero repair prompts); 'remove' deletes video entries."),
+    ] = "stub",
 ) -> Dict[str, Any]:
     """Replace heavy embedded videos with valid 36-byte ISO MP4 stubs and purge unreferenced media assets."""
     result = optimize_template(
@@ -204,7 +285,12 @@ def optimize_pptx_template(
     return {"success": True, **result}
 
 
-def inventory_pptx_media(pptx_path: str) -> Dict[str, Any]:
+def inventory_pptx_media(
+    pptx_path: Annotated[
+        str,
+        Field(description="Local file path to an existing .pptx archive to inspect."),
+    ],
+) -> Dict[str, Any]:
     """Audit all embedded media files, video sizes, and .rels references inside a .pptx archive."""
     inv = inventory_template_media(pptx_path)
     return {
@@ -215,13 +301,34 @@ def inventory_pptx_media(pptx_path: str) -> Dict[str, Any]:
 
 
 def render_slides_to_png(
-    pptx_path: str,
-    output_dir: Optional[str] = None,
-    pdf_path: Optional[str] = None,
-    backend: str = "auto",
-    dpi: int = 150,
-    width: int = 1920,
-    height: int = 1080,
+    pptx_path: Annotated[
+        str,
+        Field(description="Local file path to the source .pptx file to render."),
+    ],
+    output_dir: Annotated[
+        Optional[str],
+        Field(description="Destination folder for rendered slide PNG images. Defaults to '<pptx_stem>_slides' when pdf_path is omitted."),
+    ] = None,
+    pdf_path: Annotated[
+        Optional[str],
+        Field(description="Optional destination file path for an exported PDF copy."),
+    ] = None,
+    backend: Annotated[
+        Literal["auto", "libreoffice", "com"],
+        Field(description="Rendering backend: 'auto' picks LibreOffice + PyMuPDF or Windows PowerPoint COM."),
+    ] = "auto",
+    dpi: Annotated[
+        int,
+        Field(ge=72, le=600, description="Rasterization DPI used by the LibreOffice + PyMuPDF backend."),
+    ] = 150,
+    width: Annotated[
+        int,
+        Field(ge=320, le=7680, description="Output PNG width in pixels for the Windows PowerPoint COM backend."),
+    ] = 1920,
+    height: Annotated[
+        int,
+        Field(ge=180, le=4320, description="Output PNG height in pixels for the Windows PowerPoint COM backend."),
+    ] = 1080,
 ) -> Dict[str, Any]:
     """Render .pptx slides to PNG images (and/or PDF) via LibreOffice + PyMuPDF or Windows PowerPoint COM."""
     abs_pptx = os.path.abspath(pptx_path)
@@ -242,13 +349,34 @@ def render_slides_to_png(
 
 
 def lint_pptx_file(
-    pptx_path: str,
-    margin_in: float = 0.35,
-    collision_tolerance_in: float = 0.02,
-    min_font_pt: float = 10.0,
-    max_font_families: int = 3,
-    min_contrast_ratio: float = 4.5,
-    use_font_metrics: bool = True,
+    pptx_path: Annotated[
+        str,
+        Field(description="Local file path to any existing .pptx file to audit."),
+    ],
+    margin_in: Annotated[
+        float,
+        Field(ge=0.0, description="Minimum safe margin from slide edges in inches before flagging SAFE_MARGIN_BREACH."),
+    ] = 0.35,
+    collision_tolerance_in: Annotated[
+        float,
+        Field(ge=0.0, description="Minimum AABB overlap in inches required to report SHAPE_COLLISION."),
+    ] = 0.02,
+    min_font_pt: Annotated[
+        float,
+        Field(ge=4.0, description="Minimum readable font size in points before warning TINY_FONT."),
+    ] = 10.0,
+    max_font_families: Annotated[
+        int,
+        Field(ge=1, description="Maximum distinct font families allowed across the deck before warning TOO_MANY_FONTS."),
+    ] = 3,
+    min_contrast_ratio: Annotated[
+        float,
+        Field(ge=1.0, le=21.0, description="Minimum WCAG 2.1 contrast ratio for explicit foreground/background color pairs."),
+    ] = 4.5,
+    use_font_metrics: Annotated[
+        bool,
+        Field(description="Use Pillow TrueType glyph metrics for accurate text-frame overflow detection."),
+    ] = True,
 ) -> Dict[str, Any]:
     """Lint any existing .pptx for OOXML integrity, dangling .rels, shape collisions, bounds, overflow, fonts & WCAG contrast."""
     report = _lint_pptx_file(
@@ -263,18 +391,38 @@ def lint_pptx_file(
     return {"success": True, **report.to_dict()}
 
 
-def inspect_pptx_file(pptx_path: str) -> Dict[str, Any]:
+def inspect_pptx_file(
+    pptx_path: Annotated[
+        str,
+        Field(description="Local file path to any existing .pptx file to inspect."),
+    ],
+) -> Dict[str, Any]:
     """Extract structured slides, shapes, coordinates, tables, native charts, speaker notes, fonts, theme colors & media."""
     report = _inspect_pptx_file(pptx_path)
     return {"success": True, **report.to_dict()}
 
 
 def fix_pptx_file(
-    source_path: str,
-    output_path: str,
-    fix_overflow: bool = True,
-    fix_bounds: bool = True,
-    min_font_pt: float = 9.0,
+    source_path: Annotated[
+        str,
+        Field(description="Local file path to the source .pptx deck to repair."),
+    ],
+    output_path: Annotated[
+        str,
+        Field(description="Destination path for the repaired .pptx file (overwrites if it exists; source is untouched)."),
+    ],
+    fix_overflow: Annotated[
+        bool,
+        Field(description="Scale down overflowing text frames and enable word wrapping."),
+    ] = True,
+    fix_bounds: Annotated[
+        bool,
+        Field(description="Clamp shapes extending beyond slide boundaries safely back inside the slide canvas."),
+    ] = True,
+    min_font_pt: Annotated[
+        float,
+        Field(ge=6.0, description="Minimum font size floor in points when shrinking overflowing text."),
+    ] = 9.0,
 ) -> Dict[str, Any]:
     """Directly repair out-of-bounds shapes and overflowing text frames on an existing .pptx file and report score delta."""
     result = _fix_pptx_file(
@@ -288,11 +436,26 @@ def fix_pptx_file(
 
 
 def compile_markdown_deck(
-    output_path: str,
-    markdown_text: Optional[str] = None,
-    markdown_path: Optional[str] = None,
-    theme: str = "modern_cobalt",
-    auto_fix: bool = True,
+    output_path: Annotated[
+        str,
+        Field(description="Destination local file path for the compiled .pptx deck (overwrites if it exists)."),
+    ],
+    markdown_text: Annotated[
+        Optional[str],
+        Field(description="Raw Markdown deck string separated by '---' slide dividers. Provide either markdown_text or markdown_path."),
+    ] = None,
+    markdown_path: Annotated[
+        Optional[str],
+        Field(description="Local file path to a Markdown (.md) presentation file. Provide either markdown_path or markdown_text."),
+    ] = None,
+    theme: Annotated[
+        Literal["modern_cobalt", "midnight_dark", "emerald_exec", "warm_editorial", "minimal_mono"],
+        Field(description="Curated WCAG-AA theme preset name."),
+    ] = "modern_cobalt",
+    auto_fix: Annotated[
+        bool,
+        Field(description="Run Stage A deterministic geometry auto-fixing before compiling the .pptx."),
+    ] = True,
 ) -> Dict[str, Any]:
     """Compile a Markdown deck string or .md file directly into a collision-free 16:9 .pptx with native editable charts."""
     content: Optional[str] = None
@@ -347,10 +510,20 @@ def list_themes() -> Dict[str, Any]:
 TOOL_SPECS: List[Dict[str, Any]] = [
     {
         "name": "get_slide_dsl_schema",
+        "title": "Get PresentationDSL JSON Schema",
         "description": (
-            "Return the complete Pydantic v2 JSON Schema for PresentationDSL "
-            "(slides, themes, KPI rows, native/matplotlib charts, tables, rich-text boxes, split columns)."
+            "Export the complete Pydantic v2 JSON Schema for PresentationDSL precision slide specs "
+            "(coordinates, themes, KPI rows, native/matplotlib charts, tables, rich-text boxes, and speaker notes). "
+            "Use when authoring custom-coordinate JSON decks for compile_presentation; for zero-coordinate Markdown decks "
+            "use list_layout_blueprints and compile_markdown_deck instead. Returns the JSON Schema object with no disk or network side effects."
         ),
+        "annotations": {
+            "title": "Get PresentationDSL JSON Schema",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {},
@@ -360,66 +533,86 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "audit_deck_geometry",
+        "title": "Audit PresentationDSL Geometry",
         "description": (
-            "Run Stage A deterministic geometric auditing on a PresentationDSL spec: "
-            "AABB element collisions (with IoU), 4-edge safe margin breaches, Pillow "
-            "font-metrics text overflow, whitespace ratio, and visual balance."
+            "Audit a pre-compilation PresentationDSL JSON spec for AABB element collisions (with IoU), "
+            "4-edge safe-margin breaches, Pillow font-metrics text overflow, whitespace ratio, and visual balance. "
+            "Use for PresentationDSL JSON specs only; to audit an existing .pptx file on disk use lint_pptx_file instead. "
+            "Returns a structured geometry report with per-slide violations and is_valid boolean; performs no disk writes."
         ),
+        "annotations": {
+            "title": "Audit PresentationDSL Geometry",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "dsl_json": {
-                    "description": "PresentationDSL as a JSON string or JSON object.",
+                    "description": "PresentationDSL specification as a JSON string or dict. Provide either dsl_json or dsl_path.",
                     "anyOf": [{"type": "string"}, {"type": "object"}],
                 },
                 "dsl_path": {
                     "type": "string",
-                    "description": "Path to a PresentationDSL JSON file on disk.",
+                    "description": "Local file path to a PresentationDSL JSON file. Provide either dsl_path or dsl_json.",
                 },
                 "use_font_metrics": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Use Pillow TrueType glyph metrics when available.",
+                    "description": "Use Pillow TrueType glyph metrics for text-fit overflow estimation instead of character heuristics.",
                 },
-                "margin_left": {"type": "number", "default": 0.5},
-                "margin_right": {"type": "number", "default": 0.5},
-                "margin_top": {"type": "number", "default": 0.5},
-                "margin_bottom": {"type": "number", "default": 0.5},
+                "margin_left": {"type": "number", "default": 0.5, "description": "Left safe margin in inches for 16:9 (13.333 x 7.5 in) slides."},
+                "margin_right": {"type": "number", "default": 0.5, "description": "Right safe margin in inches."},
+                "margin_top": {"type": "number", "default": 0.5, "description": "Top safe margin in inches."},
+                "margin_bottom": {"type": "number", "default": 0.5, "description": "Bottom safe margin in inches."},
             },
         },
         "handler": audit_deck_geometry,
     },
     {
         "name": "auto_fix_deck_layout",
+        "title": "Auto-Fix PresentationDSL Layout",
         "description": (
-            "Run the closed-loop parametric layout patcher to automatically resolve "
-            "element collisions, safe-margin breaches, and text overflows."
+            "Iteratively patch element coordinates, sizes, and font scales in a PresentationDSL JSON spec to resolve "
+            "AABB collisions, safe-margin breaches, and text overflows. Use for PresentationDSL JSON specs only; to repair "
+            "an existing .pptx file directly use fix_pptx_file instead. Returns is_valid, patches_applied, patches, and fixed_dsl; "
+            "if output_path is given, creates or overwrites that JSON file on local disk without modifying source inputs."
         ),
+        "annotations": {
+            "title": "Auto-Fix PresentationDSL Layout",
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "dsl_json": {
-                    "description": "PresentationDSL as a JSON string or JSON object.",
+                    "description": "PresentationDSL specification as a JSON string or dict. Provide either dsl_json or dsl_path.",
                     "anyOf": [{"type": "string"}, {"type": "object"}],
                 },
                 "dsl_path": {
                     "type": "string",
-                    "description": "Path to a PresentationDSL JSON file on disk.",
+                    "description": "Local file path to a PresentationDSL JSON file. Provide either dsl_path or dsl_json.",
                 },
                 "output_path": {
                     "type": "string",
-                    "description": "Optional output path to save the repaired DSL JSON.",
+                    "description": "Optional destination path to save the repaired PresentationDSL JSON file (overwrites if it exists).",
                 },
                 "max_iterations": {
                     "type": "integer",
                     "default": 5,
                     "minimum": 1,
-                    "description": "Maximum solver iterations (default: 5).",
+                    "maximum": 20,
+                    "description": "Maximum closed-loop audit-and-patch solver iterations.",
                 },
                 "use_font_metrics": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Use Pillow TrueType glyph metrics when available.",
+                    "description": "Use Pillow TrueType glyph metrics when measuring text overflow during patching.",
                 },
             },
         },
@@ -427,54 +620,64 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "compile_presentation",
+        "title": "Compile PresentationDSL to PPTX",
         "description": (
-            "Compile a PresentationDSL specification into a production 16:9 .pptx file "
-            "with KPI cards, native editable PowerPoint charts (or 300-DPI Matplotlib), "
-            "styled tables, rich text, speaker notes, and optional PDF/PNG exports."
+            "Compile a PresentationDSL JSON specification into a 16:9 .pptx file with native editable PowerPoint charts "
+            "(or 300-DPI Matplotlib fallback), KPI rows, tables, rich text, speaker notes, and optional PDF/PNG export. "
+            "Use for custom-coordinate PresentationDSL JSON specs; to build decks from Markdown without coordinates use "
+            "compile_markdown_deck instead. Creates or overwrites output_path on local disk and returns success, output_path, slide_count, title, and message."
         ),
+        "annotations": {
+            "title": "Compile PresentationDSL to PPTX",
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "output_path": {
                     "type": "string",
-                    "description": "Destination .pptx file path.",
+                    "description": "Destination local file path for the compiled .pptx file (overwrites if it exists).",
                 },
                 "dsl_json": {
-                    "description": "PresentationDSL as a JSON string or JSON object.",
+                    "description": "PresentationDSL specification as a JSON string or dict. Provide either dsl_json or dsl_path.",
                     "anyOf": [{"type": "string"}, {"type": "object"}],
                 },
                 "dsl_path": {
                     "type": "string",
-                    "description": "Path to a PresentationDSL JSON file on disk.",
+                    "description": "Local file path to a PresentationDSL JSON file. Provide either dsl_path or dsl_json.",
                 },
                 "run_pre_check": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Run Stage A deterministic geometry pre-check before compiling.",
+                    "description": "Run Stage A deterministic geometry pre-check before compiling the .pptx.",
                 },
                 "auto_fix": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Automatically repair Stage A violations before compiling.",
+                    "description": "Automatically patch Stage A geometry violations before compiling.",
                 },
                 "export_pdf": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Also export vector PDF after compilation.",
+                    "description": "Also export a vector PDF next to the compiled .pptx using the configured renderer.",
                 },
                 "export_png": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Also render slide PNG previews after compilation.",
+                    "description": "Also render per-slide PNG previews after compilation.",
                 },
                 "png_dir": {
                     "type": "string",
-                    "description": "Optional directory for rendered slide PNGs.",
+                    "description": "Optional output directory for rendered slide PNGs when export_png is true.",
                 },
                 "renderer_backend": {
                     "type": "string",
                     "enum": ["auto", "libreoffice", "com"],
                     "default": "auto",
+                    "description": "Slide rendering backend used when export_pdf or export_png is true.",
                 },
             },
             "required": ["output_path"],
@@ -483,37 +686,46 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "optimize_pptx_template",
+        "title": "Optimize Bloated PPTX Template",
         "description": (
-            "Shrink heavy PowerPoint templates by replacing embedded videos with valid "
-            "36-byte ISO/IEC 14496-12 MP4 stubs and purging unreferenced media assets "
-            "while preserving 100% layout and XML integrity."
+            "Shrink a bloated .pptx template by replacing embedded videos with valid 36-byte ISO/IEC 14496-12 MP4 stubs "
+            "and purging unreferenced ppt/media/* files while keeping slide masters and XML relationships intact. "
+            "Use when reducing .pptx file size; to only inspect media bloat without writing files use inventory_pptx_media instead. "
+            "Creates or overwrites output_path on local disk without modifying source_path; returns original/new sizes, saved_pct, and stub counts."
         ),
+        "annotations": {
+            "title": "Optimize Bloated PPTX Template",
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "source_path": {
                     "type": "string",
-                    "description": "Source .pptx template file path.",
+                    "description": "Path to the input .pptx template file to shrink.",
                 },
                 "output_path": {
                     "type": "string",
-                    "description": "Output optimized .pptx file path.",
+                    "description": "Destination path for the optimized .pptx file (overwrites if it exists; source is untouched).",
                 },
                 "strip_videos": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Stub or remove embedded video media files.",
+                    "description": "Replace or remove embedded video files inside ppt/media/.",
                 },
                 "strip_unreferenced": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Remove orphaned media files not referenced in .rels.",
+                    "description": "Delete orphaned ppt/media/* files not referenced by any .rels XML part.",
                 },
                 "video_strategy": {
                     "type": "string",
                     "enum": ["stub", "remove"],
                     "default": "stub",
-                    "description": "'stub' replaces videos with 36-byte ISO MP4 stubs; 'remove' deletes them.",
+                    "description": "'stub' replaces videos with a valid 36-byte ISO/IEC 14496-12 MP4 stub (zero repair prompts); 'remove' deletes video entries.",
                 },
             },
             "required": ["source_path", "output_path"],
@@ -522,16 +734,25 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "inventory_pptx_media",
+        "title": "Inventory PPTX Embedded Media",
         "description": (
-            "Inspect all embedded media files inside a .pptx archive, reporting sizes, "
-            "video assets, and relationship cross-references."
+            "Scan ppt/media/* inside an existing .pptx archive to report total file sizes, embedded video payloads, "
+            "and unreferenced media assets across .rels files. Use for media bloat diagnostics only; for full slide text, "
+            "shapes, tables, and charts use inspect_pptx_file, or use optimize_pptx_template to shrink the file. Read-only with no disk writes."
         ),
+        "annotations": {
+            "title": "Inventory PPTX Embedded Media",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "pptx_path": {
                     "type": "string",
-                    "description": "Path to the .pptx file to inspect.",
+                    "description": "Local file path to an existing .pptx archive to inspect.",
                 },
             },
             "required": ["pptx_path"],
@@ -540,45 +761,60 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "render_slides_to_png",
+        "title": "Render PPTX Slides to PNG/PDF",
         "description": (
-            "Render .pptx slides to PNG images (and optionally PDF) using LibreOffice "
-            "headless + PyMuPDF cross-platform or Windows PowerPoint COM."
+            "Render slides of an existing .pptx file into PNG images and/or a vector PDF using LibreOffice + PyMuPDF "
+            "(cross-platform) or Windows PowerPoint COM. Requires LibreOffice (with PyMuPDF for PNGs) or Windows PowerPoint "
+            "installed locally. Creates or overwrites output PNG/PDF files on local disk without modifying pptx_path; returns backend, pdf_path, and png_paths."
         ),
+        "annotations": {
+            "title": "Render PPTX Slides to PNG/PDF",
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "pptx_path": {
                     "type": "string",
-                    "description": "Source .pptx file path.",
+                    "description": "Local file path to the source .pptx file to render.",
                 },
                 "output_dir": {
                     "type": "string",
-                    "description": "Destination folder for rendered PNG slides.",
+                    "description": "Destination folder for rendered slide PNG images. Defaults to '<pptx_stem>_slides' when pdf_path is omitted.",
                 },
                 "pdf_path": {
                     "type": "string",
-                    "description": "Optional output PDF file path.",
+                    "description": "Optional destination file path for an exported PDF copy.",
                 },
                 "backend": {
                     "type": "string",
                     "enum": ["auto", "libreoffice", "com"],
                     "default": "auto",
-                    "description": "Rendering backend selection.",
+                    "description": "Rendering backend: 'auto' picks LibreOffice + PyMuPDF or Windows PowerPoint COM.",
                 },
                 "dpi": {
                     "type": "integer",
                     "default": 150,
-                    "description": "Rasterization DPI for LibreOffice + PyMuPDF.",
+                    "minimum": 72,
+                    "maximum": 600,
+                    "description": "Rasterization DPI used by the LibreOffice + PyMuPDF backend.",
                 },
                 "width": {
                     "type": "integer",
                     "default": 1920,
-                    "description": "Output PNG width for Windows PowerPoint COM.",
+                    "minimum": 320,
+                    "maximum": 7680,
+                    "description": "Output PNG width in pixels for the Windows PowerPoint COM backend.",
                 },
                 "height": {
                     "type": "integer",
                     "default": 1080,
-                    "description": "Output PNG height for Windows PowerPoint COM.",
+                    "minimum": 180,
+                    "maximum": 4320,
+                    "description": "Output PNG height in pixels for the Windows PowerPoint COM backend.",
                 },
             },
             "required": ["pptx_path"],
@@ -587,47 +823,62 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "lint_pptx_file",
+        "title": "Lint Any Existing PPTX File",
         "description": (
-            "Lint ANY existing .pptx file for OOXML ZIP/XML/dangling-.rels integrity, "
-            "orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, "
-            "Pillow font-metrics text overflow, font-family sprawl, tiny text, and WCAG 2.1 contrast."
+            "Audit any existing .pptx file on disk for OOXML ZIP/XML/dangling-.rels integrity, orphaned/oversized media, "
+            "AABB shape collisions, out-of-bounds shapes, safe-margin breaches, Pillow text overflow, font sprawl, tiny text, "
+            "and WCAG 2.1 contrast. Use for compiled .pptx files from any source; to audit a pre-compilation PresentationDSL JSON spec "
+            "use audit_deck_geometry, or use fix_pptx_file to repair defects. Read-only; returns score (0-100), grade (A-F), and categorized issues."
         ),
+        "annotations": {
+            "title": "Lint Any Existing PPTX File",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "pptx_path": {
                     "type": "string",
-                    "description": "Path to any existing .pptx file.",
+                    "description": "Local file path to any existing .pptx file to audit.",
                 },
                 "margin_in": {
                     "type": "number",
                     "default": 0.35,
-                    "description": "Safe margin threshold in inches (default: 0.35).",
+                    "minimum": 0.0,
+                    "description": "Minimum safe margin from slide edges in inches before flagging SAFE_MARGIN_BREACH.",
                 },
                 "collision_tolerance_in": {
                     "type": "number",
                     "default": 0.02,
-                    "description": "AABB overlap tolerance in inches (default: 0.02).",
+                    "minimum": 0.0,
+                    "description": "Minimum AABB overlap in inches required to report SHAPE_COLLISION.",
                 },
                 "min_font_pt": {
                     "type": "number",
                     "default": 10.0,
-                    "description": "Minimum recommended body font size in pt (default: 10.0).",
+                    "minimum": 4.0,
+                    "description": "Minimum readable font size in points before warning TINY_FONT.",
                 },
                 "max_font_families": {
                     "type": "integer",
                     "default": 3,
-                    "description": "Maximum distinct font families before warning (default: 3).",
+                    "minimum": 1,
+                    "description": "Maximum distinct font families allowed across the deck before warning TOO_MANY_FONTS.",
                 },
                 "min_contrast_ratio": {
                     "type": "number",
                     "default": 4.5,
-                    "description": "Minimum WCAG 2.1 contrast ratio for explicit text/bg pairs (default: 4.5).",
+                    "minimum": 1.0,
+                    "maximum": 21.0,
+                    "description": "Minimum WCAG 2.1 contrast ratio for explicit foreground/background color pairs.",
                 },
                 "use_font_metrics": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Use Pillow TrueType glyph metrics when available.",
+                    "description": "Use Pillow TrueType glyph metrics for accurate text-frame overflow detection.",
                 },
             },
             "required": ["pptx_path"],
@@ -636,16 +887,26 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "inspect_pptx_file",
+        "title": "Inspect PPTX Structure and Content",
         "description": (
-            "Extract deep structured JSON from any .pptx file: slide dimensions, masters/layouts, "
-            "shape coordinates, text, tables, native chart metadata, speaker notes, fonts, theme colors, and media summary."
+            "Extract complete structured JSON metadata from any existing .pptx file: slide dimensions, aspect ratio, "
+            "masters/layouts, per-shape coordinates, text, tables, native chart metadata, speaker notes, font inventory, "
+            "theme colors, and media summary. Use to read or analyze deck contents; for defect scoring use lint_pptx_file instead. "
+            "Read-only with no disk writes."
         ),
+        "annotations": {
+            "title": "Inspect PPTX Structure and Content",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "pptx_path": {
                     "type": "string",
-                    "description": "Path to any existing .pptx file.",
+                    "description": "Local file path to any existing .pptx file to inspect.",
                 },
             },
             "required": ["pptx_path"],
@@ -654,35 +915,46 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "fix_pptx_file",
+        "title": "Repair Existing PPTX File",
         "description": (
-            "Directly repair out-of-bounds shapes and overflowing text frames on an existing .pptx "
-            "file, saving the repaired deck and returning before/after lint scores and applied fixes."
+            "Directly repair out-of-bounds shapes and overflowing text frames on an existing .pptx file and write "
+            "the repaired deck to output_path. Use for already-compiled .pptx decks on disk; to patch a PresentationDSL "
+            "JSON spec before compilation use auto_fix_deck_layout instead. Creates or overwrites output_path without modifying "
+            "source_path; returns fixes_applied, fixes_count, and before/after lint scores and grades."
         ),
+        "annotations": {
+            "title": "Repair Existing PPTX File",
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "source_path": {
                     "type": "string",
-                    "description": "Path to the source .pptx file to repair.",
+                    "description": "Local file path to the source .pptx deck to repair.",
                 },
                 "output_path": {
                     "type": "string",
-                    "description": "Destination path for the repaired .pptx file.",
+                    "description": "Destination path for the repaired .pptx file (overwrites if it exists; source is untouched).",
                 },
                 "fix_overflow": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Scale down overflowing text frames and enable word wrap.",
+                    "description": "Scale down overflowing text frames and enable word wrapping.",
                 },
                 "fix_bounds": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Clamp shapes extending outside slide edges safely back in bounds.",
+                    "description": "Clamp shapes extending beyond slide boundaries safely back inside the slide canvas.",
                 },
                 "min_font_pt": {
                     "type": "number",
                     "default": 9.0,
-                    "description": "Minimum font size floor in pt when scaling overflowing text (default: 9.0).",
+                    "minimum": 6.0,
+                    "description": "Minimum font size floor in points when shrinking overflowing text.",
                 },
             },
             "required": ["source_path", "output_path"],
@@ -691,35 +963,45 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "compile_markdown_deck",
+        "title": "Compile Markdown to PPTX",
         "description": (
-            "Compile a structured Markdown presentation (string or .md file) directly into a "
-            "collision-free 16:9 .pptx deck using semantic blueprints, curated themes, native "
-            "editable PowerPoint charts, rich inline markdown, and speaker notes."
+            "Compile a structured Markdown presentation (inline string or .md file) directly into a collision-free 16:9 "
+            ".pptx deck using zero-coordinate semantic blueprints, curated themes, native editable PowerPoint charts, "
+            "inline rich text, and speaker notes. Use for fast zero-coordinate authoring; for exact inch-level coordinates "
+            "use compile_presentation instead. Creates or overwrites output_path on local disk; returns success, output_path, slide_count, title, and theme."
         ),
+        "annotations": {
+            "title": "Compile Markdown to PPTX",
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "output_path": {
                     "type": "string",
-                    "description": "Destination .pptx file path.",
+                    "description": "Destination local file path for the compiled .pptx deck (overwrites if it exists).",
                 },
                 "markdown_text": {
                     "type": "string",
-                    "description": "Raw Markdown deck string (with --- slide separators).",
+                    "description": "Raw Markdown deck string separated by '---' slide dividers. Provide either markdown_text or markdown_path.",
                 },
                 "markdown_path": {
                     "type": "string",
-                    "description": "Path to a Markdown deck (.md) file on disk.",
+                    "description": "Local file path to a Markdown (.md) presentation file. Provide either markdown_path or markdown_text.",
                 },
                 "theme": {
                     "type": "string",
+                    "enum": ["modern_cobalt", "midnight_dark", "emerald_exec", "warm_editorial", "minimal_mono"],
                     "default": "modern_cobalt",
-                    "description": "Curated theme preset name (modern_cobalt, midnight_dark, emerald_exec, warm_editorial, minimal_mono).",
+                    "description": "Curated WCAG-AA theme preset name.",
                 },
                 "auto_fix": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Run Stage A deterministic geometry auto-fix before compiling.",
+                    "description": "Run Stage A deterministic geometry auto-fixing before compiling the .pptx.",
                 },
             },
             "required": ["output_path"],
@@ -728,12 +1010,20 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "list_layout_blueprints",
+        "title": "List 16:9 Layout Blueprints",
         "description": (
-            "List all 8 zero-coordinate 16:9 golden-ratio semantic layout blueprints "
-            "(title_hero, section_divider, kpi_dashboard, chart_with_takeaways, "
-            "two_column_comparison, data_table_slide, bento_grid, timeline_roadmap) "
-            "with content fields and example payloads."
+            "List all 8 built-in zero-coordinate 16:9 golden-ratio slide blueprints (title_hero, section_divider, "
+            "kpi_dashboard, chart_with_takeaways, two_column_comparison, data_table_slide, bento_grid, timeline_roadmap) "
+            "with supported content fields and example payloads. Use to discover blueprint options for compile_markdown_deck; "
+            "for color/font tokens use list_themes instead. Read-only with no disk or network side effects."
         ),
+        "annotations": {
+            "title": "List 16:9 Layout Blueprints",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {},
@@ -743,10 +1033,20 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     },
     {
         "name": "list_themes",
+        "title": "List Curated Design Themes",
         "description": (
-            "List all 5 curated WCAG-AA-verified design themes (modern_cobalt, midnight_dark, "
-            "emerald_exec, warm_editorial, minimal_mono) with complete color and font tokens."
+            "List all 5 built-in WCAG-AA-verified presentation themes (modern_cobalt, midnight_dark, emerald_exec, "
+            "warm_editorial, minimal_mono) with complete background, surface, text, accent color, and typography tokens. "
+            "Use to pick a theme preset for compile_markdown_deck or PresentationDSL; for slide layout structures use "
+            "list_layout_blueprints instead. Read-only with no disk or network side effects."
         ),
+        "annotations": {
+            "title": "List Curated Design Themes",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {},
@@ -784,9 +1084,31 @@ def create_mcp_server() -> Optional[Any]:
     if server_cls is None:
         return None
 
+    tool_annotations_cls: Optional[Any] = None
+    try:
+        from mcp.types import ToolAnnotations  # type: ignore[import-not-found]
+
+        tool_annotations_cls = ToolAnnotations
+    except ImportError:
+        pass
+
     server = server_cls(SERVER_NAME, instructions=SERVER_INSTRUCTIONS)
     for spec in TOOL_SPECS:
-        server.tool(name=spec["name"], description=spec["description"])(spec["handler"])
+        tool_kwargs: Dict[str, Any] = {
+            "name": spec["name"],
+            "description": spec["description"],
+        }
+        if spec.get("title"):
+            tool_kwargs["title"] = spec["title"]
+        if tool_annotations_cls is not None and spec.get("annotations"):
+            tool_kwargs["annotations"] = tool_annotations_cls.model_validate(spec["annotations"])
+        try:
+            server.tool(**tool_kwargs)(spec["handler"])
+        except TypeError:
+            # Older mcp SDKs may not accept `title` or `annotations` kwargs on .tool()
+            tool_kwargs.pop("title", None)
+            tool_kwargs.pop("annotations", None)
+            server.tool(**tool_kwargs)(spec["handler"])
     return server
 
 
@@ -848,8 +1170,10 @@ def handle_jsonrpc_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         tools_payload = [
             {
                 "name": spec["name"],
+                "title": spec.get("title", spec["name"]),
                 "description": spec["description"],
                 "inputSchema": spec["inputSchema"],
+                "annotations": spec.get("annotations", {}),
             }
             for spec in TOOL_SPECS
         ]

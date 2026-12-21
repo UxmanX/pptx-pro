@@ -57,6 +57,23 @@ def test_mcp_tool_specs_and_sdk_registration() -> None:
         tools = asyncio.run(server.list_tools())
         registered_names = {t.name for t in tools}
         assert registered_names == EXPECTED_TOOLS
+        for tool in tools:
+            assert tool.description and len(tool.description) >= 40
+            assert tool.annotations is not None
+            input_schema = getattr(tool, "inputSchema", None) or getattr(tool, "input_schema", None) or {}
+            props = input_schema.get("properties", {})
+            for param_name, prop_schema in props.items():
+                assert prop_schema.get("description"), (
+                    f"Tool {tool.name!r} parameter {param_name!r} is missing a schema description"
+                )
+
+    for spec in mcp_server.TOOL_SPECS:
+        assert spec.get("annotations"), f"Tool {spec['name']!r} is missing MCP annotations"
+        props = spec["inputSchema"].get("properties", {})
+        for param_name, prop_schema in props.items():
+            assert prop_schema.get("description"), (
+                f"Fallback spec for {spec['name']!r} parameter {param_name!r} missing description"
+            )
 
 
 def test_mcp_tools_end_to_end_invocation(
