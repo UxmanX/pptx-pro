@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.uxmanx/pptx-pro",
+  "name": "io.github.UxmanX/pptx-pro",
   "title": "PPTX-Pro",
   "description": "Deterministic PowerPoint MCP: JSON Slide DSL, collision auditing, auto-patching & MP4 stubbing.",
   "websiteUrl": "https://github.com/UxmanX/pptx-pro",
@@ -8,12 +8,12 @@
     "url": "https://github.com/UxmanX/pptx-pro",
     "source": "github"
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "pptx-pro",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {

@@ -4,6 +4,11 @@ All notable changes to `pptx-pro` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-21
+
+### Fixed
+- Match exact GitHub namespace casing (`io.github.UxmanX/pptx-pro`) in `server.json` and PyPI `README.md` ownership marker for Official MCP Registry OIDC publishing.
+
 ## [0.1.1] - 2026-12-21
 
 ### Changed

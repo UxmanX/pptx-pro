@@ -76,7 +76,7 @@ jobs:
           mcp-publisher --version
 
       - name: Wait for PyPI metadata propagation
-        run: sleep 15
+        run: sleep 30
 
       - name: Validate server.json
         run: mcp-publisher validate server.json

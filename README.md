@@ -1,6 +1,6 @@
 # `pptx-pro`
 
-<!-- mcp-name: io.github.uxmanx/pptx-pro -->
+<!-- mcp-name: io.github.UxmanX/pptx-pro -->
 
 [![PyPI](https://img.shields.io/pypi/v/pptx-pro.svg)](https://pypi.org/project/pptx-pro/)
 [![CI](https://github.com/UxmanX/pptx-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/UxmanX/pptx-pro/actions/workflows/ci.yml)
