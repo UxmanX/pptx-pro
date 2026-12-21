@@ -2,18 +2,18 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.UxmanX/pptx-pro",
   "title": "PPTX-Pro",
-  "description": "Deterministic PowerPoint MCP: JSON Slide DSL, collision auditing, auto-patching & MP4 stubbing.",
+  "description": "Universal PPTX linter, OOXML validator, Markdown-to-PPTX, native charts & 13 MCP tools.",
   "websiteUrl": "https://github.com/UxmanX/pptx-pro",
   "repository": {
     "url": "https://github.com/UxmanX/pptx-pro",
     "source": "github"
   },
-  "version": "0.1.2",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "pptx-pro",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {

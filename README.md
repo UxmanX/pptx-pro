@@ -6,11 +6,32 @@
 [![CI](https://github.com/UxmanX/pptx-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/UxmanX/pptx-pro/actions/workflows/ci.yml)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![MCP Ready](https://img.shields.io/badge/MCP-stdio%20server-purple.svg)](docs/mcp-setup.md)
+[![MCP Ready](https://img.shields.io/badge/MCP-13%20tools%20(stdio)-purple.svg)](docs/mcp-setup.md)
 [![Glama MCP Server](https://glama.ai/mcp/servers/UxmanX/pptx-pro/badges/score.svg)](https://glama.ai/mcp/servers/UxmanX/pptx-pro)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-SKILL.md-orange.svg)](SKILL.md)
 
-**Deterministic PowerPoint engineering for humans and AI coding agents.** `pptx-pro` replaces fragile, coordinate-guessing slide scripts with a Pydantic v2 JSON Slide DSL, a Stage A deterministic geometry engine (AABB collision + IoU, 4-edge safe margins, Pillow font-metrics text overflow, whitespace & balance scoring), a closed-loop parametric auto-patcher, a 300-DPI Matplotlib compiler, an ISO/IEC 14496-12 MP4-stub template optimizer, a `--json` CLI, a native MCP server (`pptx-pro-mcp`), and an open-standard Agent Skill.
+**Universal `.pptx` quality linter, zero-coordinate Markdown-to-PPTX composer, native editable chart compiler, and deterministic layout auto-fixer for humans and AI coding agents.**
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/UxmanX/pptx-pro/main/docs/assets/showcase_grid.png" alt="pptx-pro v0.2.0 6-slide Markdown-to-PPTX showcase compiled with zero coordinates and native editable charts" width="100%" />
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/UxmanX/pptx-pro/main/docs/assets/before_after_autofix.png" alt="pptx-pro Stage A deterministic geometry auditor and closed-loop auto-patcher before vs after comparison" width="100%" />
+</p>
+
+---
+
+## Four Core Differentiators
+
+1. **Universal `.pptx` Linter + OOXML Integrity Validator + Direct Auto-Fixer (Works on *Any* Deck)**
+   Audit decks created by `python-pptx`, `PptxGenJS`, Google Slides, Gamma, Copilot, or PowerPoint in one command (`pptx-pro lint deck.pptx --json`). Catches corrupt ZIP parts, malformed XML, dangling `.rels` targets (that trigger PowerPoint's *"We found a problem with some content"* dialog), orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, Pillow glyph-metrics text overflows, font sprawl, tiny text, and WCAG 2.1 contrast failures—then repairs bounds & overflows directly via `pptx-pro fix`.
+2. **Zero-Coordinate Semantic Blueprints + Markdown-to-PPTX + Native Editable Charts**
+   Stop guessing inches. Compile structured Markdown (`pptx-pro from-markdown deck.md -o out.pptx`) or 8 golden-ratio 16:9 blueprints (`title_hero`, `section_divider`, `kpi_dashboard`, `chart_with_takeaways`, `two_column_comparison`, `data_table_slide`, `bento_grid`, `timeline_roadmap`) across 5 WCAG-AA themes (including `midnight_dark`), producing real editable PowerPoint OOXML charts (`render_mode="native"`, with 300-DPI `"matplotlib"` fallback), rich inline markdown (`**bold**`, `*italic*`, `` `code` ``), and speaker notes.
+3. **36-Byte ISO/IEC 14496-12 MP4-Stub Template Shrinker (500 MB → ~2 MB)**
+   Replaces multi-hundred-MB embedded template videos with a valid 36-byte ISO MP4 stub (`ftyp` + `free`) and purges unreferenced `ppt/media/*` assets while keeping 100% of slide masters, themes, poster frames, and XML relationships intact—zero repair warnings.
+4. **13 MCP Tools + Agent Skill (`SKILL.md`) + Agent-Native `--json` CLI**
+   Ships an official MCP server (`pptx-pro-mcp`, supporting `FastMCP`/`MCPServer` AND a built-in zero-dependency pure-Python stdlib JSON-RPC 2.0 fallback), an open-standard `SKILL.md` (`npx skills add UxmanX/pptx-pro`), a Claude Code plugin marketplace manifest, and `--json` output across all 16 CLI subcommands.
 
 ---
 
@@ -18,16 +39,16 @@
 
 | Capability | `pptx-pro` | Raw `python-pptx` | `PptxGenJS` | Typical PowerPoint MCP Servers |
 | --- | :---: | :---: | :---: | :---: |
-| **Declarative Pydantic v2 JSON Slide DSL + Schema Export** | Yes | No | No | Partial / ad-hoc |
-| **Stage A Deterministic AABB Collision & IoU Pre-Check** | Yes | No | No | No |
-| **Real Pillow Font-Metrics Text Overflow Detection** | Yes | No | No | No |
-| **Closed-Loop Parametric Auto-Patcher (`auto_resolve_violations`)** | Yes | No | No | No |
-| **300-DPI In-Memory Matplotlib Charts + KPI Grids + Styled Tables** | Yes | Manual | Built-in JS charts | Basic shapes |
+| **Universal `.pptx` Linter + OOXML Dangling-`.rels` Validator + WCAG Contrast** | Yes | No | No | No |
+| **Direct `.pptx` Auto-Fixer (`fix_pptx_file`) + Closed-Loop DSL Patcher** | Yes | No | No | No |
+| **Zero-Coordinate Markdown-to-PPTX + 8 Semantic Blueprints + 5 Curated Themes** | Yes | No | No | Partial / templates only |
+| **Native Editable OOXML Charts + 300-DPI Matplotlib Fallback + Rich Text + Notes** | Yes | Manual XML | Built-in JS charts | Basic shapes |
+| **Stage A Deterministic AABB Collision (IoU) & Pillow Font-Metrics Text Fit** | Yes | No | No | No |
 | **Stage B Batched VLM Visual Auditor (w/ Offline Heuristic Fallback)** | Yes | No | No | No |
-| **MP4-Stub Template Optimizer (500 MB -> ~2 MB, Zero Repair Errors)** | Yes | No | No | No |
+| **36-Byte ISO MP4-Stub Template Shrinker (500 MB → ~2 MB, Zero Repair Errors)** | Yes | No | No | No |
 | **Cross-Platform PNG Rendering (LibreOffice + PyMuPDF / Windows COM)** | Yes | No | No | OS-specific |
-| **Native MCP Server (`FastMCP` + Zero-Dep JSON-RPC 2.0 Fallback)** | Yes | No | No | MCP only |
-| **Agent-Native CLI (`--json` on every command) + `SKILL.md`** | Yes | Library only | Library only | No |
+| **13-Tool MCP Server (`FastMCP` + Zero-Dep JSON-RPC 2.0 Fallback)** | Yes | No | No | MCP only |
+| **Agent-Native `--json` CLI (16 Subcommands) + `SKILL.md`** | Yes | Library only | Library only | No |
 
 ---
 
@@ -35,15 +56,16 @@
 
 ```mermaid
 flowchart LR
-    A["Slide Content / Agent Prompt"] --> B["Pydantic v2 JSON Slide DSL"]
-    B --> C["Stage A: Deterministic Geometry Auditor\n(AABB Collisions, Margins, Pillow Text Fit)"]
-    C -->|Defects Found| D["Parametric Auto-Patcher\n(shift, resize, reposition, adjust_font)"]
-    D --> C
-    C -->|Zero Violations| E["PPTX Compiler\n(python-pptx + 300-DPI Matplotlib)"]
-    E --> F["Production .pptx Deck"]
-    F --> G["Slide Renderer\n(LibreOffice + PyMuPDF / Windows COM)"]
-    G --> H["Stage B: 5-Slide Batched Visual Auditor\n(Gemini VLM or Offline Heuristic)"]
-    H -.->|Optional Refinement Patches| D
+    MD["Markdown Deck (.md)\nor Semantic Blueprints"] --> DSL["Pydantic v2 PresentationDSL\n(5 WCAG Themes, Native Charts, Notes)"]
+    DSL --> A["Stage A: Geometry Auditor\n(AABB IoU, Margins, Pillow Fit)"]
+    A -->|Defects Found| P["Parametric Auto-Patcher\n(shift, resize, reposition, adjust_font)"]
+    P --> A
+    A -->|Zero Violations| C["PPTX Compiler\n(Native OOXML Charts + Rich Text)"]
+    C --> OUT["Production .pptx Deck"]
+    ANY["Any Existing .pptx\n(Slides, Gamma, Copilot, python-pptx)"] --> L["Universal Linter & OOXML Validator\n(lint / inspect / fix / optimize)"]
+    OUT --> L
+    OUT --> R["Cross-Platform Renderer\n(LibreOffice + PyMuPDF / Windows COM)"]
+    R --> V["Stage B: 5-Slide Batched Visual Auditor\n(Gemini VLM or Offline Heuristic)"]
 ```
 
 ---
@@ -57,13 +79,13 @@ pip install pptx-pro
 
 Optional extras:
 ```bash
-pip install "pptx-pro[mcp]"      # Official FastMCP runtime (stdio fallback works even without it)
+pip install "pptx-pro[mcp]"      # Official FastMCP runtime (stdlib JSON-RPC 2.0 fallback works even without it)
 pip install "pptx-pro[pdf]"      # PyMuPDF for cross-platform LibreOffice PNG rendering
 pip install "pptx-pro[vlm]"      # google-genai for Stage B Gemini VLM visual auditing
 pip install "pptx-pro[windows]"  # pywin32 for headless Windows PowerPoint COM export
 ```
 
-### MCP Server (Claude Code, Cursor, VS Code, Windsurf, Antigravity, Hermes)
+### MCP Server (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Antigravity, Hermes)
 ```bash
 # Zero-install execution via uvx
 uvx --from "pptx-pro[mcp]" pptx-pro-mcp
@@ -86,50 +108,52 @@ Or install as a full Claude Code plugin (bundles both `skills/pptx-pro` and `ppt
 
 ---
 
-## Highlight: Shrink 500 MB Master Templates to ~2 MB (Zero Repair Warnings)
+## Quickstart Workflows
 
-Corporate `.pptx` master templates routinely balloon to 300–600 MB because of embedded `.mp4`/`.mov` background videos and orphaned `ppt/media/*` assets—breaking email limits, Git LFS quotas, and slow `python-pptx` loads.
-
-`pptx-pro`'s **`template_optimizer`** solves this cleanly:
-- **ISO/IEC 14496-12 MP4 Stubbing:** Replaces multi-hundred-MB videos with a valid **36-byte MP4 container stub (`ftyp` + `free`)**, eliminating >99% of video payload while preserving every slide master, layout, theme, poster thumbnail, and OOXML relationship—**zero PowerPoint "We found a problem with some content" repair dialogs**.
-- **Orphaned Media Purging:** Cross-references every `.rels` file inside the archive and removes unreferenced images/media cleanly.
-
+### 1. Lint, Inspect & Repair *Any* Existing `.pptx` Deck
 ```bash
-# 1. Inspect media bloat and unreferenced assets
+# Score any deck 0-100 (Grade A-F): OOXML integrity, dangling .rels, collisions, overflow, fonts & WCAG contrast
+pptx-pro lint existing_deck.pptx --json
+
+# Extract structured slides, shapes, tables, native charts, speaker notes, fonts & media inventory
+pptx-pro inspect existing_deck.pptx --json
+
+# Auto-fix out-of-bounds shapes and overflowing text frames directly on a .pptx file
+pptx-pro fix existing_deck.pptx -o repaired_deck.pptx --json
+```
+
+### 2. Markdown-to-PPTX (Zero Coordinates, Native Editable Charts)
+```bash
+# List all 5 curated WCAG-verified themes and 8 zero-coordinate 16:9 blueprints
+pptx-pro themes --json
+pptx-pro blueprints --json
+
+# Compile a 6-slide executive deck straight from Markdown
+pptx-pro from-markdown examples/showcase_deck.md -o executive_review.pptx --theme modern_cobalt --json
+
+# Or switch to native dark mode with one flag
+pptx-pro from-markdown examples/showcase_deck.md -o executive_dark.pptx --theme midnight_dark --json
+```
+
+### 3. Shrink 500 MB Corporate Master Templates to ~2 MB (Zero Repair Warnings)
+```bash
+# Inspect media bloat, embedded video sizes, and unreferenced assets
 pptx-pro inventory corporate_master_500mb.pptx --json
 
-# 2. Shrink 500 MB -> ~2 MB while keeping 100% layout & XML integrity
+# Replace heavy videos with 36-byte ISO/IEC 14496-12 MP4 stubs & purge orphaned media
 pptx-pro optimize corporate_master_500mb.pptx -o corporate_master_slim.pptx --json
 ```
 
----
-
-## CLI Quickstart (Agent-Ready `--json` on Every Command)
-
+### 4. Full PresentationDSL Pipeline (Custom Precision Layouts)
 ```bash
-# Export the full Pydantic v2 JSON Schema for PresentationDSL
-pptx-pro schema --json
-
-# Generate a ready-to-compile Q4 Engineering & Product Review spec
-pptx-pro sample -o deck.json --json
-
-# Run Stage A deterministic geometry audit (collisions, margins, Pillow text overflow)
-pptx-pro audit deck.json --json
-
-# Closed-loop auto-fix all collisions, margin breaches, and text overflows
-pptx-pro patch deck.json -o deck_fixed.json --json
-
-# Compile validated DSL to a 16:9 .pptx deck with 300-DPI charts
-pptx-pro compile deck_fixed.json -o executive_review.pptx --json
-
-# Render slides to PNG previews (LibreOffice + PyMuPDF or Windows PowerPoint COM)
-pptx-pro render executive_review.pptx -o ./slide_previews --json
-
-# Stage B visual aesthetic audit (Gemini VLM via GEMINI_API_KEY, or offline heuristic)
+pptx-pro schema --json                                               # Export Pydantic v2 JSON Schema
+pptx-pro sample -o deck.json --json                                  # Generate 3-slide sample DSL
+pptx-pro audit deck.json --json                                      # Stage A geometric audit
+pptx-pro patch deck.json -o deck_fixed.json --json                   # Closed-loop auto-fix
+pptx-pro compile deck_fixed.json -o review.pptx --json               # Compile to 16:9 .pptx
+pptx-pro render review.pptx -o ./slide_previews --json               # Render slide PNGs
 pptx-pro visual-audit deck_fixed.json --images-dir ./slide_previews --json
-
-# Modernize & restyle an existing .pptx presentation with a neutral theme preset
-pptx-pro improve legacy_deck.pptx -o modernized_deck.pptx --theme modern_slate --json
+pptx-pro improve legacy_deck.pptx -o modern_deck.pptx --theme modern_slate --json
 ```
 
 ---
@@ -139,43 +163,70 @@ pptx-pro improve legacy_deck.pptx -o modernized_deck.pptx --theme modern_slate -
 ```python
 from pathlib import Path
 from pptx_pro import (
-    PresentationDSL,
-    DeterministicGeometricAuditor,
-    auto_resolve_violations,
-    compile_presentation_dsl,
+    compile_markdown_deck,
+    lint_pptx_file,
+    inspect_pptx_file,
+    fix_pptx_file,
+    build_slide_from_blueprint,
+    get_theme,
     optimize_template,
 )
 
-# 1. Load & validate Presentation DSL (Pydantic v2)
-spec = PresentationDSL.from_json(Path("examples/sample_deck.json").read_text(encoding="utf-8"))
+# 1. Compile Markdown directly to a collision-free deck with native editable charts
+md = Path("examples/showcase_deck.md").read_text(encoding="utf-8")
+ok, msg, dsl = compile_markdown_deck(md, "q4_review.pptx", theme="modern_cobalt")
 
-# 2. Stage A deterministic geometric pre-check (AABB + Pillow font metrics)
-report = DeterministicGeometricAuditor().audit_presentation(spec)
-if not report.is_valid:
-    spec, applied_patches, is_valid = auto_resolve_violations(spec)
-    print(f"Auto-patched {len(applied_patches)} layout issues -> valid={is_valid}")
+# 2. Lint any .pptx deck for OOXML integrity, collisions, text overflow & WCAG contrast
+report = lint_pptx_file("q4_review.pptx")
+print(f"Score: {report.score}/100 ({report.grade}) | Errors: {report.error_count}")
 
-# 3. Compile to production .pptx with 300-DPI Matplotlib charts
-compile_presentation_dsl(spec, "q4_engineering_review.pptx")
+# 3. Inspect slides, shapes, tables, native charts, and speaker notes
+inspection = inspect_pptx_file("q4_review.pptx")
+print(f"Slides: {inspection.slide_count} | Fonts: {inspection.font_families}")
 
-# 4. Optimize an existing heavy corporate template
+# 4. Repair an existing broken deck directly
+fix_stats = fix_pptx_file("broken_deck.pptx", "repaired_deck.pptx")
+print(f"Score: {fix_stats['before_score']} -> {fix_stats['after_score']}")
+
+# 5. Build a zero-coordinate slide from any of the 8 semantic blueprints
+slide = build_slide_from_blueprint(
+    "kpi_dashboard",
+    "slide_kpis",
+    {
+        "title": "Q4 Scorecard",
+        "kpis": [
+            {"title": "ARR", "value": "$48.6M", "subtitle": "+34% YoY"},
+            {"title": "Uptime", "value": "99.99%", "subtitle": "Zero Sev-1"},
+            {"title": "P95 Latency", "value": "68 ms", "subtitle": "-38% QoQ"},
+        ],
+    },
+    theme=get_theme("midnight_dark"),
+)
+
+# 6. Shrink a bloated master template with 36-byte ISO MP4 stubs
 stats = optimize_template("heavy_template.pptx", "slim_template.pptx")
-print(f"Reduced {stats['original_size_mb']} MB -> {stats['new_size_mb']} MB ({stats['saved_pct']}% saved)")
+print(f"{stats['original_size_mb']} MB -> {stats['new_size_mb']} MB ({stats['saved_pct']}% saved)")
 ```
 
 ---
 
-## MCP Tools (`pptx-pro-mcp`)
+## 13 MCP Tools (`pptx-pro-mcp`)
 
-| Tool | Description |
-| --- | --- |
-| `get_slide_dsl_schema` | Export the full Pydantic v2 JSON Schema for `PresentationDSL`. |
-| `audit_deck_geometry` | Run Stage A AABB collision, margin, Pillow text-overflow, whitespace, and balance audit. |
-| `auto_fix_deck_layout` | Closed-loop parametric patcher that repairs colliding or overflowing slide layouts. |
-| `compile_presentation` | Compile a Presentation DSL JSON spec into a production `.pptx` deck. |
-| `optimize_pptx_template` | Strip bloated embedded videos via minimal ISO MP4 stubs and purge orphaned media. |
-| `inventory_pptx_media` | Scan `ppt/media/*` assets, sizes, video payloads, and `.rels` reference counts. |
-| `render_slides_to_png` | Render `.pptx` slides to PNG images via LibreOffice + PyMuPDF or Windows COM. |
+| Category | Tool | Description |
+| --- | --- | --- |
+| **Universal `.pptx` QA** | `lint_pptx_file` | Lint any `.pptx` for OOXML integrity, dangling `.rels`, collisions, bounds, Pillow text overflow, font sprawl & WCAG contrast. |
+| **Universal `.pptx` QA** | `inspect_pptx_file` | Extract slides, shapes, coordinates, tables, native chart metadata, speaker notes, fonts, theme colors & media. |
+| **Universal `.pptx` QA** | `fix_pptx_file` | Directly repair out-of-bounds shapes and overflowing text frames on an existing `.pptx` with before/after score delta. |
+| **Zero-Coord Composer** | `compile_markdown_deck` | Compile a Markdown string or `.md` file directly into a collision-free 16:9 `.pptx` with native editable charts & notes. |
+| **Zero-Coord Composer** | `list_layout_blueprints` | Inspect all 8 golden-ratio 16:9 semantic blueprints (`title_hero` through `timeline_roadmap`) and example payloads. |
+| **Zero-Coord Composer** | `list_themes` | List all 5 WCAG-AA-verified design themes (`modern_cobalt`, `midnight_dark`, `emerald_exec`, `warm_editorial`, `minimal_mono`). |
+| **Precision DSL** | `get_slide_dsl_schema` | Export the full Pydantic v2 JSON Schema for `PresentationDSL`. |
+| **Precision DSL** | `audit_deck_geometry` | Run Stage A AABB collision (IoU), margin, Pillow text-overflow, whitespace, and visual balance audit on DSL specs. |
+| **Precision DSL** | `auto_fix_deck_layout` | Closed-loop parametric patcher (`shift`, `reposition`, `resize`, `adjust_font`) resolving DSL violations to zero. |
+| **Precision DSL** | `compile_presentation` | Compile a `PresentationDSL` JSON spec into a production `.pptx` with native OOXML or 300-DPI Matplotlib charts. |
+| **Templates & Media** | `optimize_pptx_template` | Replace heavy embedded videos with valid 36-byte ISO/IEC 14496-12 MP4 stubs and purge orphaned media. |
+| **Templates & Media** | `inventory_pptx_media` | Scan `ppt/media/*` assets, sizes, video payloads, and `.rels` reference counts. |
+| **Visual Rendering** | `render_slides_to_png` | Render `.pptx` slides to PNG images (and/or PDF) via LibreOffice + PyMuPDF or Windows PowerPoint COM. |
 
 ---
 

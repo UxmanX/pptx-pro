@@ -4,6 +4,24 @@ All notable changes to `pptx-pro` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-21
+
+### Added
+- **Universal `.pptx` Linter, OOXML Integrity Validator, Inspector & Direct Auto-Fixer (`pptx_pro.linter`)**:
+  - `lint_pptx_file()` audits **any** existing `.pptx` deck (whether built by `python-pptx`, `PptxGenJS`, Google Slides, Gamma, Copilot, or PowerPoint) for ZIP/XML integrity, dangling `.rels` targets, orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, safe-margin breaches, Pillow font-metrics text overflow, font-family sprawl, tiny unreadable text, and WCAG 2.1 contrast ratios — returning a structured `PptxLintReport` with `score` (0–100) and `grade` (A–F).
+  - `inspect_pptx_file()` extracts deep structured JSON (`PptxInspectionReport`) covering slide dimensions, masters/layouts, shape coordinates, text, tables, native chart types, speaker notes, detected font families, theme/accent colors, and media inventory.
+  - `fix_pptx_file()` directly repairs out-of-bounds shapes and overflowing text frames on existing `.pptx` decks and reports before/after lint score deltas.
+- **5 Curated WCAG-AA Design Themes (`pptx_pro.themes`)**: `modern_cobalt` (default), `midnight_dark` (`#0B1120` native dark mode), `emerald_exec`, `warm_editorial`, and `minimal_mono`, with `get_theme()`, `list_themes()`, and WCAG 2.1 contrast helpers.
+- **8 Zero-Coordinate 16:9 Semantic Layout Blueprints (`pptx_pro.layouts`)**: `title_hero`, `section_divider`, `kpi_dashboard`, `chart_with_takeaways`, `two_column_comparison`, `data_table_slide`, `bento_grid`, and `timeline_roadmap` via `build_slide_from_blueprint()` and `list_blueprints()` — every blueprint is pre-engineered to pass Stage A auditing with zero collisions, margin breaches, or overflows.
+- **Native Editable PowerPoint Charts, Rich Inline Markdown & Speaker Notes (`pptx_pro.dsl`, `pptx_pro.compiler`)**:
+  - `ChartElement.render_mode` defaults to `"native"` editable OOXML PowerPoint charts (`COLUMN_CLUSTERED`, `COLUMN_STACKED`, `BAR_CLUSTERED`, `LINE_MARKERS`, `PIE`, `DOUGHNUT`) with seamless fallback to `"matplotlib"` 300-DPI figures.
+  - `TextBoxElement.rich_text` renders `***bold italic***`, `**bold**`, `*italic*`, `` `code` ``, and nested `- ` bullets cleanly without leaking markdown delimiters.
+  - Added slide speaker `notes`, `footer`, `show_slide_number`, solid `background_color` dark-theme rendering, and `PresentationMeta.theme_preset`.
+- **Markdown-to-PPTX Compiler (`pptx_pro.markdown_parser`)**: `parse_markdown_to_dsl()` and `compile_markdown_deck()` compile intuitive Markdown decks (YAML-like frontmatter, `---` dividers, `<!-- layout: ... -->`, `<!-- notes: ... -->`, `> KPI:` callouts, GFM tables, and fenced ```` ```chart ```` blocks) into collision-free 16:9 decks with zero coordinates required. Added 6-slide `examples/showcase_deck.md` and upgraded `examples/sample_deck.json`.
+- **6 New CLI Subcommands (`pptx-pro`)**: `lint`, `inspect`, `fix`, `from-markdown`, `themes`, and `blueprints` (16 total subcommands, all supporting `--json`).
+- **Expanded MCP Server (`pptx-pro-mcp`, 7 -> 13 Tools)**: Added `lint_pptx_file`, `inspect_pptx_file`, `fix_pptx_file`, `compile_markdown_deck`, `list_layout_blueprints`, and `list_themes` across both the official MCP Python SDK and pure-Python stdlib JSON-RPC 2.0 fallback.
+- **Visual Showcase Assets**: Added real PowerPoint-rendered `docs/assets/showcase_grid.png` and `docs/assets/before_after_autofix.png` visual proofs to `README.md`.
+
 ## [0.1.2] - 2026-12-21
 
 ### Fixed

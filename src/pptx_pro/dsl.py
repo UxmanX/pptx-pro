@@ -92,8 +92,26 @@ class PresentationMeta(BaseModel):
     aspect_ratio: str = "16:9"
     slide_width: float = Field(default=13.333, gt=0)
     slide_height: float = Field(default=7.5, gt=0)
+    theme_preset: Optional[str] = None
     theme: ThemeConfig = Field(default_factory=ThemeConfig)
     template_path: Optional[str] = None
+
+    @field_validator("theme_preset")
+    @classmethod
+    def _validate_theme_preset(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        from .themes import get_theme, normalize_theme_name
+
+        # Validate preset exists (raises ValueError if invalid) and normalize name
+        get_theme(v)
+        return normalize_theme_name(v)
+
+    def model_post_init(self, __context: Any) -> None:
+        if self.theme_preset and "theme" not in self.model_fields_set:
+            from .themes import get_theme
+
+            self.theme = get_theme(self.theme_preset)
 
     def to_dict(self) -> Dict[str, Any]:
         return self.model_dump()
@@ -230,7 +248,7 @@ class ChartSeries(BaseModel):
 
 
 class ChartElement(ElementDSL):
-    """In-memory high-DPI Matplotlib chart element."""
+    """Editable native PowerPoint OOXML chart or high-DPI Matplotlib chart element."""
 
     type: Literal["chart"] = "chart"
     chart_type: Literal[
@@ -243,6 +261,7 @@ class ChartElement(ElementDSL):
         "pie",
         "donut",
     ] = "bar"
+    render_mode: Literal["native", "matplotlib"] = "native"
     chart_title: str = ""
     categories: List[str] = Field(default_factory=list)
     series: List[ChartSeries] = Field(default_factory=list)
@@ -253,9 +272,9 @@ class ChartElement(ElementDSL):
     show_values: bool = True
     palette: Optional[List[str]] = None
 
-    @field_validator("chart_type", mode="before")
+    @field_validator("chart_type", "render_mode", mode="before")
     @classmethod
-    def _normalize_chart_type(cls, v: Any) -> Any:
+    def _normalize_chart_literals(cls, v: Any) -> Any:
         if isinstance(v, str):
             return v.strip().lower()
         return v
@@ -299,7 +318,7 @@ class TableElement(ElementDSL):
 
 
 class TextBoxElement(ElementDSL):
-    """Text box or bulleted paragraph block."""
+    """Text box or bulleted paragraph block with optional inline rich-text markdown."""
 
     type: Literal["textbox"] = "textbox"
     text: str = ""
@@ -310,6 +329,8 @@ class TextBoxElement(ElementDSL):
     align: Literal["LEFT", "CENTER", "RIGHT", "JUSTIFY"] = "LEFT"
     bg_color: Optional[str] = None
     border_color: Optional[str] = None
+    accent_bar_color: Optional[str] = None
+    rich_text: bool = True
     bullet_points: Optional[List[str]] = None
     paragraphs: Optional[List[Dict[str, Any]]] = None
 
@@ -320,7 +341,7 @@ class TextBoxElement(ElementDSL):
             return v.strip().upper()
         return v
 
-    @field_validator("font_color", "bg_color", "border_color")
+    @field_validator("font_color", "bg_color", "border_color", "accent_bar_color")
     @classmethod
     def _check_optional_colors(cls, v: Optional[str]) -> Optional[str]:
         return _validate_hex_color(v)
@@ -410,8 +431,16 @@ class SlideDSL(BaseModel):
     category: Optional[str] = None
     subtitle: Optional[str] = None
     notes: Optional[str] = None
+    footer: Optional[str] = None
+    show_slide_number: bool = True
+    background_color: Optional[str] = None
     template_slide_idx: Optional[int] = Field(default=None, ge=0)
     elements: List[SlideElement] = Field(default_factory=list)
+
+    @field_validator("background_color")
+    @classmethod
+    def _check_bg_color(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_hex_color(v)
 
     @model_validator(mode="before")
     @classmethod

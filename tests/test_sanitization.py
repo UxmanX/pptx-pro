@@ -90,3 +90,35 @@ def test_repository_has_zero_forbidden_terms() -> None:
                     findings.append(f"{rel_str}:{line_no}: matched forbidden pattern")
 
     assert findings == [], "Sanitization leaks detected:\n" + "\n".join(findings)
+
+
+def test_release_manifests_skill_parity_and_showcase_assets() -> None:
+    import json
+
+    from PIL import Image
+
+    from pptx_pro import __version__
+
+    server_json = json.loads((REPO_ROOT / "server.json").read_text(encoding="utf-8"))
+    assert server_json["name"] == "io.github.UxmanX/pptx-pro"
+    assert server_json["version"] == __version__
+    assert len(server_json["description"]) <= 100
+    assert server_json["packages"][0]["version"] == __version__
+
+    readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "<!-- mcp-name: io.github.UxmanX/pptx-pro -->" in readme_text
+
+    root_skill = (REPO_ROOT / "SKILL.md").read_bytes()
+    nested_skill = (REPO_ROOT / "skills" / "pptx-pro" / "SKILL.md").read_bytes()
+    assert root_skill == nested_skill
+
+    for asset_name in ("showcase_grid.png", "before_after_autofix.png"):
+        asset_path = REPO_ROOT / "docs" / "assets" / asset_name
+        assert asset_path.is_file(), f"Missing visual asset: {asset_path}"
+        assert asset_path.stat().st_size > 10_000
+        with Image.open(asset_path) as img:
+            img.verify()
+            assert img.format == "PNG"
+            assert img.width >= 800
+            assert img.height >= 400
+

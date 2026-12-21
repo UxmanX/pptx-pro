@@ -8,6 +8,7 @@
     "aspect_ratio": "16:9",
     "slide_width": 13.333,
     "slide_height": 7.5,
+    "theme_preset": "modern_cobalt",
     "theme": {
       "primary_color": "#2563EB",
       "secondary_color": "#0F172A",
@@ -33,6 +34,9 @@
       "category": "Executive Summary",
       "subtitle": "Platform reliability, delivery velocity, and roadmap milestones across Q4.",
       "notes": "Highlight zero P1 incidents across 120 days and strong CI/CD velocity gains.",
+      "footer": "Q4 Engineering & Product Review · Platform Engineering",
+      "show_slide_number": true,
+      "background_color": null,
       "template_slide_idx": null,
       "elements": [
         {
@@ -41,13 +45,13 @@
           "left": 0.8,
           "top": 1.6,
           "width": 11.72,
-          "height": 1.1,
+          "height": 1.2,
           "z_index": 0,
           "is_container": false,
           "columns": 4,
           "gap": 0.24,
           "card_width": 2.75,
-          "card_height": 1.1,
+          "card_height": 1.2,
           "start_left": 0.8,
           "start_top": 1.6,
           "cards": [
@@ -57,7 +61,7 @@
               "left": 0.8,
               "top": 1.6,
               "width": 2.75,
-              "height": 1.1,
+              "height": 1.2,
               "z_index": 0,
               "is_container": false,
               "title": "Platform Uptime",
@@ -73,7 +77,7 @@
               "left": 3.79,
               "top": 1.6,
               "width": 2.75,
-              "height": 1.1,
+              "height": 1.2,
               "z_index": 0,
               "is_container": false,
               "title": "Deploy Frequency",
@@ -89,7 +93,7 @@
               "left": 6.78,
               "top": 1.6,
               "width": 2.75,
-              "height": 1.1,
+              "height": 1.2,
               "z_index": 0,
               "is_container": false,
               "title": "P95 API Latency",
@@ -105,7 +109,7 @@
               "left": 9.77,
               "top": 1.6,
               "width": 2.75,
-              "height": 1.1,
+              "height": 1.2,
               "z_index": 0,
               "is_container": false,
               "title": "P1 Incidents",
@@ -121,9 +125,9 @@
           "id": "table_q4_milestones",
           "type": "table",
           "left": 0.8,
-          "top": 3.0,
+          "top": 3.05,
           "width": 11.72,
-          "height": 3.6,
+          "height": 3.55,
           "z_index": 0,
           "is_container": false,
           "headers": [
@@ -182,7 +186,10 @@
       "title": "Quarterly Throughput & Architecture Roadmap",
       "category": "Delivery Analytics",
       "subtitle": "Completed roadmap epics by quarter alongside top Q1 architecture priorities.",
-      "notes": null,
+      "notes": "Walk through steady QoQ epic delivery growth (23 in Q1 to 43 in Q4) using the native editable chart, and flag Hybrid Search GA as our top Q1 risk item.",
+      "footer": "Q4 Engineering & Product Review · Platform Engineering",
+      "show_slide_number": true,
+      "background_color": null,
       "template_slide_idx": null,
       "elements": [
         {
@@ -195,6 +202,7 @@
           "z_index": 0,
           "is_container": false,
           "chart_type": "grouped_bar",
+          "render_mode": "native",
           "chart_title": "Completed Epics by Track (Q1-Q4)",
           "categories": [
             "Q1",
@@ -291,7 +299,10 @@
       "title": "API Latency Trajectory & Q1 Commitments",
       "category": "Reliability & Outlook",
       "subtitle": "Sustained tail-latency reduction and prioritized engineering commitments.",
-      "notes": null,
+      "notes": "Highlight our 43% P95 latency reduction from Q1 to Q4 and confirm executive alignment on the four Q1 engineering commitments.",
+      "footer": "Q4 Engineering & Product Review · Platform Engineering",
+      "show_slide_number": true,
+      "background_color": null,
       "template_slide_idx": null,
       "elements": [
         {
@@ -316,6 +327,7 @@
             "z_index": 0,
             "is_container": false,
             "chart_type": "line",
+            "render_mode": "native",
             "chart_title": "P95 API Latency vs SLA Target (ms)",
             "categories": [
               "Q1",
@@ -361,7 +373,7 @@
             "height": 3.8,
             "z_index": 0,
             "is_container": false,
-            "text": "Key Q1 Engineering Commitments:",
+            "text": "**Key Q1 Engineering Commitments:**",
             "font_size": 13.0,
             "font_bold": false,
             "font_color": null,
@@ -369,11 +381,13 @@
             "align": "LEFT",
             "bg_color": "#F8FAFC",
             "border_color": "#E2E8F0",
+            "accent_bar_color": "#2563EB",
+            "rich_text": true,
             "bullet_points": [
-              "Complete Hybrid Vector Search rollout across 100% of production shards by Week 6.",
-              "Maintain P95 latency below 85 ms while supporting 2x peak request volume.",
-              "Automate continuous compliance evidence collection for SOC2 Type II renewal.",
-              "Ship SDK v3 migration codemods and interactive developer onboarding guides."
+              "Complete **Hybrid Vector Search** rollout across 100% of production shards by Week 6.",
+              "Maintain P95 latency below **85 ms** while supporting *2x peak request volume*.",
+              "Automate continuous compliance evidence collection for **SOC2 Type II** renewal.",
+              "Ship `sdk-v3` migration codemods and interactive developer onboarding guides."
             ],
             "paragraphs": null
           }

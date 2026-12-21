@@ -2,9 +2,9 @@
 cli.py - Unified Command-Line Interface for pptx-pro.
 
 Supports:
-  compile, audit, patch, optimize, inventory, render, schema, sample,
-  visual-audit, and improve — every subcommand supports `--json` for
-  machine-readable AI agent consumption.
+  lint, inspect, fix, from-markdown, themes, blueprints, compile, audit, patch,
+  optimize, inventory, render, schema, sample, visual-audit, and improve —
+  every subcommand supports `--json` for machine-readable AI agent consumption.
 """
 
 from __future__ import annotations
@@ -34,9 +34,13 @@ from .dsl import (
 )
 from .geometry import DeterministicGeometricAuditor
 from .improver import THEMES, PresentationImprover
+from .layouts import list_blueprints, normalize_blueprint_name
+from .linter import fix_pptx_file, inspect_pptx_file, lint_pptx_file
+from .markdown_parser import compile_markdown_deck
 from .patcher import apply_patches, auto_resolve_violations
 from .renderer import render_presentation
 from .template_optimizer import inventory_template_media, optimize_template
+from .themes import THEME_PRESETS, list_themes
 
 
 def create_sample_dsl() -> PresentationDSL:
@@ -47,6 +51,7 @@ def create_sample_dsl() -> PresentationDSL:
         client="Engineering Leadership",
         author="Platform Engineering",
         date="Q4 2026",
+        theme_preset="modern_cobalt",
         theme=ThemeConfig(
             primary_color="#2563EB",
             secondary_color="#0F172A",
@@ -161,6 +166,7 @@ def create_sample_dsl() -> PresentationDSL:
         category="Delivery Analytics",
         title="Quarterly Throughput & Architecture Roadmap",
         subtitle="Completed roadmap epics by quarter alongside top Q1 architecture priorities.",
+        notes="Walk through the quarterly epic throughput trend and Q1 architecture commitments.",
         elements=[
             ChartElement(
                 id="velocity_chart",
@@ -169,6 +175,7 @@ def create_sample_dsl() -> PresentationDSL:
                 width=5.6,
                 height=4.9,
                 chart_type="grouped_bar",
+                render_mode="native",
                 chart_title="Completed Epics by Track (Q1-Q4)",
                 categories=["Q1", "Q2", "Q3", "Q4"],
                 series=[
@@ -214,6 +221,7 @@ def create_sample_dsl() -> PresentationDSL:
         category="Reliability & Outlook",
         title="API Latency Trajectory & Q1 Commitments",
         subtitle="Sustained tail-latency reduction and prioritized engineering commitments.",
+        notes="Emphasize P95 latency improvement from 148ms to 84ms and Q1 delivery commitments.",
         elements=[
             TwoColumnSplitElement(
                 id="latency_split",
@@ -226,6 +234,7 @@ def create_sample_dsl() -> PresentationDSL:
                 left_element=ChartElement(
                     id="latency_line_chart",
                     chart_type="line",
+                    render_mode="native",
                     chart_title="P95 API Latency vs SLA Target (ms)",
                     categories=["Q1", "Q2", "Q3", "Q4"],
                     series=[
@@ -246,15 +255,15 @@ def create_sample_dsl() -> PresentationDSL:
                 ),
                 right_element=TextBoxElement(
                     id="q1_takeaways_box",
-                    text="Key Q1 Engineering Commitments:",
+                    text="**Key Q1 Engineering Commitments:**",
                     font_size=13.0,
                     bg_color="#F8FAFC",
                     border_color="#E2E8F0",
                     bullet_points=[
-                        "Complete Hybrid Vector Search rollout across 100% of production shards by Week 6.",
-                        "Maintain P95 latency below 85 ms while supporting 2x peak request volume.",
-                        "Automate continuous compliance evidence collection for SOC2 Type II renewal.",
-                        "Ship SDK v3 migration codemods and interactive developer onboarding guides.",
+                        "Complete **Hybrid Vector Search** rollout across 100% of production shards by Week 6.",
+                        "Maintain P95 latency below **85 ms** while supporting 2x peak request volume.",
+                        "Automate continuous compliance evidence collection for **SOC2 Type II** renewal.",
+                        "Ship `sdk-v3` migration codemods and interactive developer onboarding guides.",
                     ],
                 ),
             )
@@ -298,7 +307,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="pptx-pro",
-        description="pptx-pro CLI - Deterministic Slide DSL, Geometry Auditor, Patcher & Compiler.",
+        description=(
+            "pptx-pro CLI - Universal PPTX Linter, OOXML Validator, Markdown-to-PPTX, "
+            "Semantic Blueprints, Geometry Auditor, Patcher & Compiler."
+        ),
     )
     parser.add_argument(
         "--version",
@@ -314,6 +326,131 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # lint
+    p_lint = subparsers.add_parser(
+        "lint",
+        parents=[json_parent],
+        help="Lint any existing .pptx for OOXML integrity, collisions, bounds, overflow, fonts & WCAG contrast.",
+    )
+    p_lint.add_argument("source", help="Path to any .pptx file.")
+    p_lint.add_argument(
+        "--margin",
+        type=float,
+        default=0.35,
+        help="Safe margin threshold in inches (default: 0.35).",
+    )
+    p_lint.add_argument(
+        "--collision-tolerance",
+        type=float,
+        default=0.02,
+        help="Collision overlap tolerance in inches (default: 0.02).",
+    )
+    p_lint.add_argument(
+        "--min-font",
+        type=float,
+        default=10.0,
+        help="Minimum recommended body font size in pt (default: 10.0).",
+    )
+    p_lint.add_argument(
+        "--max-fonts",
+        type=int,
+        default=3,
+        help="Maximum recommended distinct font families per deck (default: 3).",
+    )
+    p_lint.add_argument(
+        "--min-contrast",
+        type=float,
+        default=4.5,
+        help="Minimum WCAG 2.1 contrast ratio for explicit text/bg pairs (default: 4.5).",
+    )
+    p_lint.add_argument(
+        "--no-font-metrics",
+        action="store_true",
+        help="Use character-width heuristic instead of Pillow TrueType font metrics.",
+    )
+    p_lint.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit with code 1 if any error-level issues are found.",
+    )
+
+    # inspect
+    p_inspect = subparsers.add_parser(
+        "inspect",
+        parents=[json_parent],
+        help="Extract structured slides, shapes, tables, charts, speaker notes, fonts & media from any .pptx.",
+    )
+    p_inspect.add_argument("source", help="Path to any .pptx file.")
+
+    # fix
+    p_fix = subparsers.add_parser(
+        "fix",
+        parents=[json_parent],
+        help="Auto-repair out-of-bounds shapes and overflowing text directly on an existing .pptx file.",
+    )
+    p_fix.add_argument("source", help="Source .pptx file path.")
+    p_fix.add_argument("-o", "--output", required=True, help="Output repaired .pptx file path.")
+    p_fix.add_argument(
+        "--no-overflow",
+        action="store_true",
+        help="Skip font-scaling fixes for overflowing text frames.",
+    )
+    p_fix.add_argument(
+        "--no-bounds",
+        action="store_true",
+        help="Skip clamping shapes that extend outside slide edges.",
+    )
+    p_fix.add_argument(
+        "--min-font",
+        type=float,
+        default=9.0,
+        help="Minimum font size floor in pt when scaling down overflowing text (default: 9.0).",
+    )
+
+    # from-markdown
+    p_md = subparsers.add_parser(
+        "from-markdown",
+        parents=[json_parent],
+        help="Compile a structured Markdown deck (.md) directly into a collision-free 16:9 .pptx file.",
+    )
+    p_md.add_argument("source", help="Path to Markdown deck (.md) file.")
+    p_md.add_argument("-o", "--output", required=True, help="Output .pptx file path.")
+    p_md.add_argument(
+        "--theme",
+        default="modern_cobalt",
+        help=(
+            "Curated design theme preset "
+            f"({', '.join(THEME_PRESETS.keys())}; default: modern_cobalt or frontmatter theme)."
+        ),
+    )
+    p_md.add_argument(
+        "--no-auto-fix",
+        action="store_true",
+        help="Disable Stage A automatic geometry repair before compiling.",
+    )
+    p_md.add_argument(
+        "--save-dsl",
+        help="Optional path to also write the generated PresentationDSL JSON.",
+    )
+
+    # themes
+    subparsers.add_parser(
+        "themes",
+        parents=[json_parent],
+        help="List all curated WCAG-verified presentation design themes.",
+    )
+
+    # blueprints
+    p_bp = subparsers.add_parser(
+        "blueprints",
+        parents=[json_parent],
+        help="List all zero-coordinate 16:9 semantic layout blueprints.",
+    )
+    p_bp.add_argument(
+        "--name",
+        help="Optional blueprint name to inspect in detail.",
+    )
 
     # compile
     p_compile = subparsers.add_parser(
@@ -511,6 +648,161 @@ def main(argv: Optional[List[str]] = None) -> int:
     as_json: bool = bool(getattr(args, "as_json", False))
     cmd = args.command
 
+    if cmd == "lint":
+        report = lint_pptx_file(
+            args.source,
+            margin_in=args.margin,
+            collision_tolerance_in=args.collision_tolerance,
+            min_font_pt=args.min_font,
+            max_font_families=args.max_fonts,
+            min_contrast_ratio=args.min_contrast,
+            use_font_metrics=not args.no_font_metrics,
+        )
+        if as_json:
+            _emit_json(report.to_dict())
+        else:
+            print(
+                f"=== PPTX Lint Report: {report.file_path} ===\n"
+                f"Score: {report.score}/100 (Grade {report.grade}) | "
+                f"Valid: {report.is_valid} | "
+                f"Errors: {report.error_count} | Warnings: {report.warning_count} | "
+                f"Slides: {report.slide_count} ({report.slide_width_in:.2f}\" x {report.slide_height_in:.2f}\")"
+            )
+            for issue in report.all_issues:
+                loc = f"Slide {issue.slide_index}" if issue.slide_index is not None else "Deck"
+                shape_info = f" [{issue.shape_name}]" if issue.shape_name else ""
+                print(
+                    f"  [{issue.severity.upper()}] ({issue.code}) {loc}{shape_info}: {issue.message}"
+                )
+                if issue.hint:
+                    print(f"    Hint: {issue.hint}")
+            if not report.all_issues:
+                print("  No OOXML, geometry, typography, or contrast issues detected.")
+        return 1 if (args.strict and not report.is_valid) else 0
+
+    if cmd == "inspect":
+        report = inspect_pptx_file(args.source)
+        if as_json:
+            _emit_json(report.to_dict())
+        else:
+            print(f"=== PPTX Inspection: {report.file_path} ===")
+            print(
+                f"Slides: {report.slide_count} | Size: {report.file_size_bytes:,} bytes | "
+                f"Canvas: {report.slide_width_in:.3f}\" x {report.slide_height_in:.3f}\" ({report.aspect_ratio})"
+            )
+            print(f"Fonts: {', '.join(report.font_families) if report.font_families else 'None detected'}")
+            for s in report.slides:
+                notes_flag = " [notes]" if s.notes else ""
+                print(
+                    f"  Slide {s.slide_index}: {s.title or '(untitled)'} "
+                    f"({s.shape_count} shapes, layout={s.layout_name}){notes_flag}"
+                )
+        return 0
+
+    if cmd == "fix":
+        res = fix_pptx_file(
+            source_pptx=args.source,
+            output_pptx=args.output,
+            fix_overflow=not args.no_overflow,
+            fix_bounds=not args.no_bounds,
+            min_font_pt=args.min_font,
+        )
+        if as_json:
+            _emit_json({"success": True, **res})
+        else:
+            print("=== PPTX Auto-Fix Complete ===")
+            print(
+                f"Score: {res['before_score']}/100 ({res['before_grade']}) -> "
+                f"{res['after_score']}/100 ({res['after_grade']})"
+            )
+            print(
+                f"Issues: {res['before_issues']} -> {res['after_issues']} | "
+                f"Fixes applied: {res['fixes_count']}"
+            )
+            print(f"Saved repaired deck to {res['output_path']}")
+        return 0
+
+    if cmd == "from-markdown":
+        abs_src = os.path.abspath(args.source)
+        with open(abs_src, "r", encoding="utf-8") as f:
+            md_text = f.read()
+        abs_out = os.path.abspath(args.output)
+        ok, msg, dsl = compile_markdown_deck(
+            markdown_text=md_text,
+            output_pptx=abs_out,
+            theme=args.theme,
+            auto_fix=not args.no_auto_fix,
+        )
+        saved_dsl_path: Optional[str] = None
+        if args.save_dsl:
+            saved_dsl_path = os.path.abspath(args.save_dsl)
+            parent = os.path.dirname(saved_dsl_path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(saved_dsl_path, "w", encoding="utf-8") as f_dsl:
+                f_dsl.write(dsl.to_json())
+
+        if as_json:
+            payload: Dict[str, Any] = {
+                "success": ok,
+                "source": abs_src,
+                "output": abs_out,
+                "title": dsl.meta.title,
+                "theme": dsl.meta.theme_preset or args.theme,
+                "slide_count": len(dsl.slides),
+                "message": msg,
+            }
+            if saved_dsl_path:
+                payload["dsl_output"] = saved_dsl_path
+            _emit_json(payload)
+        else:
+            print(
+                f"[{'SUCCESS' if ok else 'FAILURE'}] Compiled {len(dsl.slides)} slides "
+                f"(theme={dsl.meta.theme_preset or args.theme}) -> {abs_out}"
+            )
+            if msg:
+                print(f"  {msg}")
+            if saved_dsl_path:
+                print(f"  Saved PresentationDSL JSON to {saved_dsl_path}")
+        return 0 if ok else 1
+
+    if cmd == "themes":
+        items = list_themes()
+        if as_json:
+            _emit_json({"count": len(items), "themes": items})
+        else:
+            print(f"=== Curated Themes ({len(items)}) ===")
+            for item in items:
+                mode = "dark" if item["is_dark"] else "light"
+                print(
+                    f"  - {item['name']} ({item['label']}, {mode}): "
+                    f"primary={item['primary_color']}, bg={item['background_color']}, "
+                    f"fonts={item['font_title']}/{item['font_body']}"
+                )
+                print(f"    {item['description']}")
+        return 0
+
+    if cmd == "blueprints":
+        items = list_blueprints()
+        if args.name:
+            target = normalize_blueprint_name(args.name)
+            items = [bp for bp in items if bp["name"] == target]
+            if not items:
+                err_msg = f"Unknown blueprint {args.name!r}."
+                if as_json:
+                    _emit_json({"success": False, "error": err_msg})
+                else:
+                    print(f"[ERROR] {err_msg}", file=sys.stderr)
+                return 1
+        if as_json:
+            _emit_json({"count": len(items), "blueprints": items})
+        else:
+            print(f"=== Semantic Layout Blueprints ({len(items)}) ===")
+            for bp in items:
+                print(f"  - {bp['name']} ({bp['label']}): {bp['description']}")
+                print(f"    Fields: {', '.join(bp.get('content_fields', []))}")
+        return 0
+
     if cmd == "schema":
         schema = export_json_schema()
         if args.output:
@@ -583,7 +875,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             use_font_metrics=not args.no_font_metrics
         )
         report = auditor.audit_presentation(dsl)
-        payload: Dict[str, Any] = report.to_dict()
+        payload = report.to_dict()
 
         final_valid = report.is_valid
         if args.auto_fix and not report.is_valid:

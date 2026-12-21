@@ -1,6 +1,6 @@
 # MCP Setup Guide for `pptx-pro`
 
-`pptx-pro` ships a native Model Context Protocol (MCP) server (`pptx-pro-mcp`) over **stdio**. It automatically uses the official MCP Python SDK (`mcp.server.fastmcp.FastMCP` on `mcp` 1.x or `mcp.server.mcpserver.MCPServer` on `mcp` 2.x) when the `mcp` extra is installed (`pptx-pro[mcp]`) and falls back to a built-in pure-Python stdlib JSON-RPC 2.0 stdio transport when running with zero optional extras.
+`pptx-pro` ships a native 13-tool Model Context Protocol (MCP) server (`pptx-pro-mcp`) over **stdio**. It automatically uses the official MCP Python SDK (`mcp.server.fastmcp.FastMCP` on `mcp` 1.x or `mcp.server.mcpserver.MCPServer` on `mcp` 2.x) when the `mcp` extra is installed (`pptx-pro[mcp]`) and falls back to a built-in pure-Python stdlib JSON-RPC 2.0 stdio transport when running with zero optional extras.
 
 ---
 
@@ -14,7 +14,7 @@
   pip install pptx-pro
   ```
 - **Optional environment variables:**
-  - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`): Enables Stage B Vision-Language aesthetic auditing. Omit to run 100% locally with deterministic geometry auditing and offline heuristic scoring.
+  - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`): Enables Stage B Vision-Language aesthetic auditing. Omit to run 100% locally with deterministic geometry auditing, universal `.pptx` linting, and offline heuristic scoring.
 
 ---
 
@@ -194,16 +194,22 @@ Or invoke via Python module:
 
 ---
 
-## Exposed MCP Tools
+## Exposed MCP Tools (13 Total)
 
 Every tool returns structured JSON suitable for direct agent consumption:
 
 | Tool | Purpose |
 | --- | --- |
-| `get_slide_dsl_schema` | Returns the complete Pydantic v2 JSON Schema for `PresentationDSL` so agents generate valid slide specs on the first attempt. |
-| `audit_deck_geometry` | Runs Stage A deterministic geometry verification: AABB bounding-box collisions (with IoU), safe-margin checks, Pillow font-metrics text overflow, whitespace ratio, and visual center-of-mass balance. |
+| `lint_pptx_file` | Lints *any* existing `.pptx` deck for OOXML ZIP/XML integrity, dangling `.rels` targets, orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, Pillow text overflow, font sprawl, tiny text, and WCAG 2.1 contrast (returns 0–100 score and A–F grade). |
+| `inspect_pptx_file` | Extracts structured slides, dimensions, masters/layouts, shape coordinates, text, tables, native chart metadata, speaker notes, detected font families, theme/accent colors, and media inventory from any `.pptx`. |
+| `fix_pptx_file` | Directly repairs out-of-bounds shapes and overflowing text frames on an existing `.pptx` file and reports before/after lint scores and fixes applied. |
+| `compile_markdown_deck` | Compiles a structured Markdown string or `.md` file directly into a collision-free 16:9 `.pptx` deck with semantic blueprints, curated themes, native editable charts, rich text, and speaker notes. |
+| `list_layout_blueprints` | Returns metadata, content fields, and example payloads for all 8 zero-coordinate 16:9 golden-ratio semantic layout blueprints. |
+| `list_themes` | Returns metadata and complete color/font tokens for all 5 WCAG-AA-verified curated themes (`modern_cobalt`, `midnight_dark`, `emerald_exec`, `warm_editorial`, `minimal_mono`). |
+| `get_slide_dsl_schema` | Returns the complete Pydantic v2 JSON Schema for `PresentationDSL` so agents generate valid custom slide specs on the first attempt. |
+| `audit_deck_geometry` | Runs Stage A deterministic geometry verification on DSL specs: AABB bounding-box collisions (with IoU), safe-margin checks, Pillow font-metrics text overflow, whitespace ratio, and visual center-of-mass balance. |
 | `auto_fix_deck_layout` | Runs the closed-loop parametric patcher (`shift`, `reposition`, `resize`, `adjust_font`) until collisions, margin breaches, and text overflows converge to zero violations. |
-| `compile_presentation` | Compiles a validated Presentation DSL (JSON string, dict, or file path) into a production 16:9 `.pptx` with 300-DPI Matplotlib charts, KPI rows, and styled tables. |
+| `compile_presentation` | Compiles a validated `PresentationDSL` (JSON string, dict, or file path) into a production 16:9 `.pptx` with native editable PowerPoint charts (or 300-DPI Matplotlib), KPI rows, styled tables, rich text, and speaker notes. |
 | `optimize_pptx_template` | Replaces bloated embedded `.mp4`/`.mov` videos with valid 36-byte ISO/IEC 14496-12 MP4 stubs (`ftyp` + `free`) and purges unreferenced media while preserving 100% layout and XML integrity. |
 | `inventory_pptx_media` | Audits all `ppt/media/*` assets inside a `.pptx` archive, reporting file sizes, video assets, and relationship cross-references. |
 | `render_slides_to_png` | Renders `.pptx` slides to PNG images via LibreOffice headless + PyMuPDF (cross-platform) or PowerPoint COM (Windows) for visual inspection and Stage B auditing. |

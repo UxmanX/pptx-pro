@@ -1,14 +1,20 @@
 """
 mcp_server.py - Model Context Protocol (MCP) server for pptx-pro.
 
-Exposes 7 focused PowerPoint engineering tools returning structured JSON:
-  1. get_slide_dsl_schema
-  2. audit_deck_geometry
-  3. auto_fix_deck_layout
-  4. compile_presentation
-  5. optimize_pptx_template
-  6. inventory_pptx_media
-  7. render_slides_to_png
+Exposes 13 focused PowerPoint engineering tools returning structured JSON:
+  1.  get_slide_dsl_schema
+  2.  audit_deck_geometry
+  3.  auto_fix_deck_layout
+  4.  compile_presentation
+  5.  optimize_pptx_template
+  6.  inventory_pptx_media
+  7.  render_slides_to_png
+  8.  lint_pptx_file
+  9.  inspect_pptx_file
+  10. fix_pptx_file
+  11. compile_markdown_deck
+  12. list_layout_blueprints
+  13. list_themes
 
 Runtime support:
   - Uses the official MCP Python SDK (`mcp.server.fastmcp.FastMCP` on mcp 1.x or
@@ -16,6 +22,8 @@ Runtime support:
   - Includes a zero-dependency pure-Python stdlib JSON-RPC 2.0 stdio fallback so
     `pptx-pro-mcp` runs cleanly even without optional extras installed.
 """
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -27,20 +35,31 @@ from . import __version__
 from .compiler import compile_presentation_dsl
 from .dsl import PresentationDSL, export_json_schema
 from .geometry import DeterministicGeometricAuditor
+from .layouts import list_blueprints as _list_blueprints
+from .linter import (
+    fix_pptx_file as _fix_pptx_file,
+)
+from .linter import (
+    inspect_pptx_file as _inspect_pptx_file,
+)
+from .linter import (
+    lint_pptx_file as _lint_pptx_file,
+)
+from .markdown_parser import compile_markdown_deck as _compile_markdown_deck
 from .patcher import auto_resolve_violations
 from .renderer import render_presentation
 from .template_optimizer import inventory_template_media, optimize_template
+from .themes import list_themes as _list_themes
 
 SERVER_NAME = "pptx-pro"
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INSTRUCTIONS = (
     "Deterministic PowerPoint engineering workflow: "
-    "1) Inspect PresentationDSL JSON Schema with get_slide_dsl_schema. "
-    "2) Validate slide geometry with audit_deck_geometry. "
-    "3) Auto-repair collisions/margins/overflows with auto_fix_deck_layout. "
-    "4) Build .pptx with compile_presentation. "
-    "5) Optionally render previews via render_slides_to_png or shrink heavy templates "
-    "via inventory_pptx_media and optimize_pptx_template."
+    "A) Audit/repair ANY existing .pptx with lint_pptx_file, inspect_pptx_file, and fix_pptx_file. "
+    "B) Build zero-coordinate decks fast via list_themes, list_layout_blueprints, and compile_markdown_deck "
+    "(with native editable PowerPoint charts, rich text, and speaker notes). "
+    "C) For custom JSON layouts, use get_slide_dsl_schema -> audit_deck_geometry -> auto_fix_deck_layout -> compile_presentation. "
+    "D) Render previews via render_slides_to_png or shrink heavy templates via inventory_pptx_media and optimize_pptx_template."
 )
 
 
@@ -145,7 +164,7 @@ def compile_presentation(
     png_dir: Optional[str] = None,
     renderer_backend: str = "auto",
 ) -> Dict[str, Any]:
-    """Compile a PresentationDSL specification into a 16:9 .pptx deck with 300-DPI Matplotlib charts."""
+    """Compile a PresentationDSL specification into a 16:9 .pptx deck with native editable charts or 300-DPI Matplotlib."""
     dsl = _load_dsl(dsl_json=dsl_json, dsl_path=dsl_path)
     abs_output = os.path.abspath(output_path)
     ok, msg = compile_presentation_dsl(
@@ -222,12 +241,115 @@ def render_slides_to_png(
     return res.to_dict()
 
 
+def lint_pptx_file(
+    pptx_path: str,
+    margin_in: float = 0.35,
+    collision_tolerance_in: float = 0.02,
+    min_font_pt: float = 10.0,
+    max_font_families: int = 3,
+    min_contrast_ratio: float = 4.5,
+    use_font_metrics: bool = True,
+) -> Dict[str, Any]:
+    """Lint any existing .pptx for OOXML integrity, dangling .rels, shape collisions, bounds, overflow, fonts & WCAG contrast."""
+    report = _lint_pptx_file(
+        pptx_path,
+        margin_in=margin_in,
+        collision_tolerance_in=collision_tolerance_in,
+        min_font_pt=min_font_pt,
+        max_font_families=max_font_families,
+        min_contrast_ratio=min_contrast_ratio,
+        use_font_metrics=use_font_metrics,
+    )
+    return {"success": True, **report.to_dict()}
+
+
+def inspect_pptx_file(pptx_path: str) -> Dict[str, Any]:
+    """Extract structured slides, shapes, coordinates, tables, native charts, speaker notes, fonts, theme colors & media."""
+    report = _inspect_pptx_file(pptx_path)
+    return {"success": True, **report.to_dict()}
+
+
+def fix_pptx_file(
+    source_path: str,
+    output_path: str,
+    fix_overflow: bool = True,
+    fix_bounds: bool = True,
+    min_font_pt: float = 9.0,
+) -> Dict[str, Any]:
+    """Directly repair out-of-bounds shapes and overflowing text frames on an existing .pptx file and report score delta."""
+    result = _fix_pptx_file(
+        source_pptx=source_path,
+        output_pptx=output_path,
+        fix_overflow=fix_overflow,
+        fix_bounds=fix_bounds,
+        min_font_pt=min_font_pt,
+    )
+    return {"success": True, **result}
+
+
+def compile_markdown_deck(
+    output_path: str,
+    markdown_text: Optional[str] = None,
+    markdown_path: Optional[str] = None,
+    theme: str = "modern_cobalt",
+    auto_fix: bool = True,
+) -> Dict[str, Any]:
+    """Compile a Markdown deck string or .md file directly into a collision-free 16:9 .pptx with native editable charts."""
+    content: Optional[str] = None
+    if markdown_text is not None:
+        content = markdown_text
+    elif markdown_path:
+        abs_md = os.path.abspath(markdown_path)
+        if not os.path.isfile(abs_md):
+            raise FileNotFoundError(f"Markdown file not found: {abs_md}")
+        with open(abs_md, "r", encoding="utf-8") as f:
+            content = f.read()
+    else:
+        raise ValueError("Provide either 'markdown_text' (string) or 'markdown_path' (.md file path).")
+
+    abs_output = os.path.abspath(output_path)
+    ok, msg, dsl = _compile_markdown_deck(
+        markdown_text=content,
+        output_pptx=abs_output,
+        theme=theme,
+        auto_fix=auto_fix,
+    )
+    return {
+        "success": ok,
+        "output_path": abs_output,
+        "slide_count": len(dsl.slides),
+        "title": dsl.meta.title,
+        "theme": dsl.meta.theme_preset or theme,
+        "message": msg,
+    }
+
+
+def list_layout_blueprints() -> Dict[str, Any]:
+    """Return metadata, content schemas, and examples for all 8 zero-coordinate 16:9 layout blueprints."""
+    items = _list_blueprints()
+    return {
+        "success": True,
+        "count": len(items),
+        "blueprints": items,
+    }
+
+
+def list_themes() -> Dict[str, Any]:
+    """Return metadata and WCAG-verified color/font tokens for all 5 curated presentation design themes."""
+    items = _list_themes()
+    return {
+        "success": True,
+        "count": len(items),
+        "themes": items,
+    }
+
+
 TOOL_SPECS: List[Dict[str, Any]] = [
     {
         "name": "get_slide_dsl_schema",
         "description": (
             "Return the complete Pydantic v2 JSON Schema for PresentationDSL "
-            "(slides, themes, KPI rows, charts, tables, textboxes, split columns)."
+            "(slides, themes, KPI rows, native/matplotlib charts, tables, rich-text boxes, split columns)."
         ),
         "inputSchema": {
             "type": "object",
@@ -307,7 +429,8 @@ TOOL_SPECS: List[Dict[str, Any]] = [
         "name": "compile_presentation",
         "description": (
             "Compile a PresentationDSL specification into a production 16:9 .pptx file "
-            "with KPI cards, 300-DPI Matplotlib charts, styled tables, and optional PDF/PNG exports."
+            "with KPI cards, native editable PowerPoint charts (or 300-DPI Matplotlib), "
+            "styled tables, rich text, speaker notes, and optional PDF/PNG exports."
         ),
         "inputSchema": {
             "type": "object",
@@ -461,6 +584,175 @@ TOOL_SPECS: List[Dict[str, Any]] = [
             "required": ["pptx_path"],
         },
         "handler": render_slides_to_png,
+    },
+    {
+        "name": "lint_pptx_file",
+        "description": (
+            "Lint ANY existing .pptx file for OOXML ZIP/XML/dangling-.rels integrity, "
+            "orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, "
+            "Pillow font-metrics text overflow, font-family sprawl, tiny text, and WCAG 2.1 contrast."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pptx_path": {
+                    "type": "string",
+                    "description": "Path to any existing .pptx file.",
+                },
+                "margin_in": {
+                    "type": "number",
+                    "default": 0.35,
+                    "description": "Safe margin threshold in inches (default: 0.35).",
+                },
+                "collision_tolerance_in": {
+                    "type": "number",
+                    "default": 0.02,
+                    "description": "AABB overlap tolerance in inches (default: 0.02).",
+                },
+                "min_font_pt": {
+                    "type": "number",
+                    "default": 10.0,
+                    "description": "Minimum recommended body font size in pt (default: 10.0).",
+                },
+                "max_font_families": {
+                    "type": "integer",
+                    "default": 3,
+                    "description": "Maximum distinct font families before warning (default: 3).",
+                },
+                "min_contrast_ratio": {
+                    "type": "number",
+                    "default": 4.5,
+                    "description": "Minimum WCAG 2.1 contrast ratio for explicit text/bg pairs (default: 4.5).",
+                },
+                "use_font_metrics": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Use Pillow TrueType glyph metrics when available.",
+                },
+            },
+            "required": ["pptx_path"],
+        },
+        "handler": lint_pptx_file,
+    },
+    {
+        "name": "inspect_pptx_file",
+        "description": (
+            "Extract deep structured JSON from any .pptx file: slide dimensions, masters/layouts, "
+            "shape coordinates, text, tables, native chart metadata, speaker notes, fonts, theme colors, and media summary."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pptx_path": {
+                    "type": "string",
+                    "description": "Path to any existing .pptx file.",
+                },
+            },
+            "required": ["pptx_path"],
+        },
+        "handler": inspect_pptx_file,
+    },
+    {
+        "name": "fix_pptx_file",
+        "description": (
+            "Directly repair out-of-bounds shapes and overflowing text frames on an existing .pptx "
+            "file, saving the repaired deck and returning before/after lint scores and applied fixes."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "source_path": {
+                    "type": "string",
+                    "description": "Path to the source .pptx file to repair.",
+                },
+                "output_path": {
+                    "type": "string",
+                    "description": "Destination path for the repaired .pptx file.",
+                },
+                "fix_overflow": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Scale down overflowing text frames and enable word wrap.",
+                },
+                "fix_bounds": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Clamp shapes extending outside slide edges safely back in bounds.",
+                },
+                "min_font_pt": {
+                    "type": "number",
+                    "default": 9.0,
+                    "description": "Minimum font size floor in pt when scaling overflowing text (default: 9.0).",
+                },
+            },
+            "required": ["source_path", "output_path"],
+        },
+        "handler": fix_pptx_file,
+    },
+    {
+        "name": "compile_markdown_deck",
+        "description": (
+            "Compile a structured Markdown presentation (string or .md file) directly into a "
+            "collision-free 16:9 .pptx deck using semantic blueprints, curated themes, native "
+            "editable PowerPoint charts, rich inline markdown, and speaker notes."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "output_path": {
+                    "type": "string",
+                    "description": "Destination .pptx file path.",
+                },
+                "markdown_text": {
+                    "type": "string",
+                    "description": "Raw Markdown deck string (with --- slide separators).",
+                },
+                "markdown_path": {
+                    "type": "string",
+                    "description": "Path to a Markdown deck (.md) file on disk.",
+                },
+                "theme": {
+                    "type": "string",
+                    "default": "modern_cobalt",
+                    "description": "Curated theme preset name (modern_cobalt, midnight_dark, emerald_exec, warm_editorial, minimal_mono).",
+                },
+                "auto_fix": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Run Stage A deterministic geometry auto-fix before compiling.",
+                },
+            },
+            "required": ["output_path"],
+        },
+        "handler": compile_markdown_deck,
+    },
+    {
+        "name": "list_layout_blueprints",
+        "description": (
+            "List all 8 zero-coordinate 16:9 golden-ratio semantic layout blueprints "
+            "(title_hero, section_divider, kpi_dashboard, chart_with_takeaways, "
+            "two_column_comparison, data_table_slide, bento_grid, timeline_roadmap) "
+            "with content fields and example payloads."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+        "handler": list_layout_blueprints,
+    },
+    {
+        "name": "list_themes",
+        "description": (
+            "List all 5 curated WCAG-AA-verified design themes (modern_cobalt, midnight_dark, "
+            "emerald_exec, warm_editorial, minimal_mono) with complete color and font tokens."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+        "handler": list_themes,
     },
 ]
 
@@ -693,7 +985,7 @@ def run_stdio_fallback(
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pptx-pro-mcp",
-        description="MCP server for pptx-pro (FastMCP/MCPServer with stdlib JSON-RPC 2.0 fallback).",
+        description="MCP server for pptx-pro (13 tools; FastMCP/MCPServer with stdlib JSON-RPC 2.0 fallback).",
     )
     parser.add_argument(
         "--version",

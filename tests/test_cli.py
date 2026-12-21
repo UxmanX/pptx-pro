@@ -202,6 +202,120 @@ def test_cli_visual_audit_and_improve(
     assert len(Presentation(str(improved_pptx)).slides) == 3
 
 
+def test_cli_v02_lint_inspect_fix_markdown_themes_and_blueprints(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from pptx.dml.color import RGBColor
+    from pptx.util import Inches, Pt
+
+    # 1. themes subcommand (--json and human-readable)
+    rc_th, out_th = _run_cli(["themes", "--json"], capsys)
+    assert rc_th == 0
+    th_data = json.loads(out_th)
+    assert th_data["count"] == 5
+    assert {t["name"] for t in th_data["themes"]} == {
+        "modern_cobalt",
+        "midnight_dark",
+        "emerald_exec",
+        "warm_editorial",
+        "minimal_mono",
+    }
+
+    # 2. blueprints subcommand (all 8 + single --name + unknown error)
+    rc_bp, out_bp = _run_cli(["blueprints", "--json"], capsys)
+    assert rc_bp == 0
+    bp_data = json.loads(out_bp)
+    assert bp_data["count"] == 8
+
+    rc_bp1, out_bp1 = _run_cli(["blueprints", "--name", "kpi-dashboard", "--json"], capsys)
+    assert rc_bp1 == 0
+    bp1_data = json.loads(out_bp1)
+    assert bp1_data["count"] == 1
+    assert bp1_data["blueprints"][0]["name"] == "kpi_dashboard"
+
+    rc_bp_bad, out_bp_bad = _run_cli(["blueprints", "--name", "does_not_exist", "--json"], capsys)
+    assert rc_bp_bad == 1
+    assert json.loads(out_bp_bad)["success"] is False
+
+    # 3. from-markdown compiles examples/showcase_deck.md + saves DSL
+    md_path = REPO_ROOT / "examples" / "showcase_deck.md"
+    md_pptx = tmp_path / "cli_showcase.pptx"
+    saved_dsl = tmp_path / "cli_showcase.dsl.json"
+    rc_md, out_md = _run_cli(
+        [
+            "from-markdown",
+            str(md_path),
+            "-o",
+            str(md_pptx),
+            "--theme",
+            "modern_cobalt",
+            "--save-dsl",
+            str(saved_dsl),
+            "--json",
+        ],
+        capsys,
+    )
+    assert rc_md == 0
+    md_res = json.loads(out_md)
+    assert md_res["success"] is True
+    assert md_res["slide_count"] == 6
+    assert md_pptx.is_file()
+    assert saved_dsl.is_file()
+
+    # 4. lint passes cleanly on compiled showcase deck (strict exit 0)
+    rc_lint_ok, out_lint_ok = _run_cli(["lint", str(md_pptx), "--strict", "--json"], capsys)
+    assert rc_lint_ok == 0
+    lint_ok_data = json.loads(out_lint_ok)
+    assert lint_ok_data["is_valid"] is True
+    assert lint_ok_data["error_count"] == 0
+    assert lint_ok_data["score"] >= 90
+
+    # 5. inspect extracts slides, charts, tables, and notes from compiled showcase deck
+    rc_insp, out_insp = _run_cli(["inspect", str(md_pptx), "--json"], capsys)
+    assert rc_insp == 0
+    insp_data = json.loads(out_insp)
+    assert insp_data["slide_count"] == 6
+    assert insp_data["aspect_ratio"] == "16:9"
+    assert all(s["notes"] for s in insp_data["slides"])
+
+    # 6. lint --strict fails (rc=1) on synthetic broken PPTX, then fix repairs it
+    broken_pptx = tmp_path / "cli_broken.pptx"
+    prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    oob = slide.shapes.add_textbox(Inches(11.8), Inches(6.8), Inches(3.0), Inches(1.2))
+    p1 = oob.text_frame.paragraphs[0]
+    p1.text = "Out of bounds text"
+    p1.font.size = Pt(16)
+    p1.font.color.rgb = RGBColor(15, 23, 42)
+    ov = slide.shapes.add_textbox(Inches(0.8), Inches(1.5), Inches(5.0), Inches(1.2))
+    ov.text_frame.word_wrap = False
+    p2 = ov.text_frame.paragraphs[0]
+    p2.text = " ".join(["Long overflowing executive telemetry summary paragraph"] * 8)
+    p2.font.size = Pt(24)
+    p2.font.color.rgb = RGBColor(15, 23, 42)
+    prs.save(str(broken_pptx))
+
+    rc_lint_bad, out_lint_bad = _run_cli(["lint", str(broken_pptx), "--strict", "--json"], capsys)
+    assert rc_lint_bad == 1
+    lint_bad_data = json.loads(out_lint_bad)
+    assert lint_bad_data["is_valid"] is False
+    assert lint_bad_data["error_count"] >= 2
+
+    repaired_pptx = tmp_path / "cli_repaired.pptx"
+    rc_fix, out_fix = _run_cli(
+        ["fix", str(broken_pptx), "-o", str(repaired_pptx), "--min-font", "10", "--json"],
+        capsys,
+    )
+    assert rc_fix == 0
+    fix_data = json.loads(out_fix)
+    assert fix_data["success"] is True
+    assert fix_data["fixes_count"] >= 2
+    assert fix_data["after_score"] > fix_data["before_score"]
+    assert repaired_pptx.is_file()
+
+
 def test_cli_subprocess_entrypoint_version_and_global_json_flag() -> None:
     proc = subprocess.run(
         [sys.executable, "-m", "pptx_pro.cli", "--version"],

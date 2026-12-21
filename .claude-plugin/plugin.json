@@ -1,8 +1,8 @@
 {
   "name": "pptx-pro",
   "displayName": "PPTX-Pro",
-  "version": "0.1.2",
-  "description": "Deterministic JSON Slide DSL, AABB geometry collision & Pillow font-metrics overflow auditor, closed-loop auto-patcher, MP4-stub template optimizer, and MCP server for AI-safe PowerPoint generation.",
+  "version": "0.2.0",
+  "description": "Universal .pptx linter & OOXML validator, zero-coordinate semantic layout blueprints, Markdown-to-PPTX with native editable charts, AABB collision & Pillow overflow auto-patcher, MP4-stub template optimizer, and 13-tool MCP server.",
   "author": {
     "name": "Usman Saleem",
     "url": "https://github.com/UxmanX"
@@ -14,6 +14,10 @@
     "pptx",
     "powerpoint",
     "python-pptx",
+    "pptx-linter",
+    "ooxml",
+    "markdown-to-pptx",
+    "native-charts",
     "slides",
     "presentations",
     "mcp",

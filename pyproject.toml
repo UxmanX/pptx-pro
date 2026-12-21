@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pptx-pro"
-version = "0.1.2"
-description = "Deterministic Python JSON Slide DSL, AABB geometry collision auditor, auto-patcher, MP4-stub template optimizer, CLI & MCP server for AI-safe PowerPoint generation."
+version = "0.2.0"
+description = "Universal .pptx linter, OOXML integrity validator, native editable charts, Markdown-to-PPTX, 8 semantic blueprints, MP4-stub optimizer, CLI & 13 MCP tools."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -16,6 +16,10 @@ keywords = [
     "pptx",
     "powerpoint",
     "python-pptx",
+    "pptx-linter",
+    "ooxml",
+    "markdown-to-pptx",
+    "native-charts",
     "mcp",
     "mcp-server",
     "ai-agents",

@@ -26,6 +26,12 @@ EXPECTED_TOOLS = {
     "optimize_pptx_template",
     "inventory_pptx_media",
     "render_slides_to_png",
+    "lint_pptx_file",
+    "inspect_pptx_file",
+    "fix_pptx_file",
+    "compile_markdown_deck",
+    "list_layout_blueprints",
+    "list_themes",
 }
 
 
@@ -41,6 +47,7 @@ def _hidden_subprocess_kwargs() -> Dict[str, Any]:
 
 
 def test_mcp_tool_specs_and_sdk_registration() -> None:
+    assert len(EXPECTED_TOOLS) == 13
     spec_names = {spec["name"] for spec in mcp_server.TOOL_SPECS}
     assert spec_names == EXPECTED_TOOLS
     assert set(mcp_server.TOOL_HANDLERS.keys()) == EXPECTED_TOOLS
@@ -126,6 +133,62 @@ def test_mcp_tools_end_to_end_invocation(
     assert missing_render["success"] is False
     assert "not found" in missing_render["message"].lower()
 
+    # 7. list_themes & list_layout_blueprints
+    themes_res = mcp_server.list_themes()
+    assert themes_res["success"] is True
+    assert themes_res["count"] == 5
+
+    bp_res = mcp_server.list_layout_blueprints()
+    assert bp_res["success"] is True
+    assert bp_res["count"] == 8
+
+    # 8. compile_markdown_deck (from file path and inline markdown_text)
+    md_path = REPO_ROOT / "examples" / "showcase_deck.md"
+    md_out = tmp_path / "mcp_showcase.pptx"
+    md_res = mcp_server.compile_markdown_deck(
+        output_path=str(md_out),
+        markdown_path=str(md_path),
+        theme="modern_cobalt",
+    )
+    assert md_res["success"] is True
+    assert md_res["slide_count"] == 6
+    assert md_out.is_file()
+
+    # 9. lint_pptx_file & inspect_pptx_file on compiled showcase deck
+    lint_res = mcp_server.lint_pptx_file(str(md_out))
+    assert lint_res["success"] is True
+    assert lint_res["is_valid"] is True
+    assert lint_res["error_count"] == 0
+    assert lint_res["score"] >= 90
+
+    insp_res = mcp_server.inspect_pptx_file(str(md_out))
+    assert insp_res["success"] is True
+    assert insp_res["slide_count"] == 6
+    assert insp_res["aspect_ratio"] == "16:9"
+
+    # 10. fix_pptx_file on a synthetic broken .pptx
+    from pptx.util import Inches, Pt
+
+    broken_pptx = tmp_path / "mcp_broken.pptx"
+    prs_bad = Presentation()
+    prs_bad.slide_width = Inches(13.333)
+    prs_bad.slide_height = Inches(7.5)
+    s_bad = prs_bad.slides.add_slide(prs_bad.slide_layouts[6])
+    oob = s_bad.shapes.add_textbox(Inches(12.0), Inches(6.9), Inches(2.8), Inches(1.0))
+    oob.text_frame.paragraphs[0].text = "Edge clipped"
+    oob.text_frame.paragraphs[0].font.size = Pt(14)
+    prs_bad.save(str(broken_pptx))
+
+    fixed_pptx = tmp_path / "mcp_fixed.pptx"
+    fix_pptx_res = mcp_server.fix_pptx_file(
+        source_path=str(broken_pptx),
+        output_path=str(fixed_pptx),
+    )
+    assert fix_pptx_res["success"] is True
+    assert fix_pptx_res["fixes_count"] >= 1
+    assert fix_pptx_res["after_score"] > fix_pptx_res["before_score"]
+    assert fixed_pptx.is_file()
+
 
 def test_jsonrpc_stdio_newline_and_content_length_framing() -> None:
     # A. Newline-delimited JSON-RPC 2.0 framing
@@ -186,7 +249,9 @@ def test_jsonrpc_stdio_newline_and_content_length_framing() -> None:
 
 def test_mcp_server_subprocess_fallback_stdio(tmp_path: Path) -> None:
     sample_path = REPO_ROOT / "examples" / "sample_deck.json"
+    showcase_md = REPO_ROOT / "examples" / "showcase_deck.md"
     out_pptx = tmp_path / "stdio_subproc.pptx"
+    md_pptx = tmp_path / "stdio_md.pptx"
 
     stdin_payload = "\n".join(
         [
@@ -216,6 +281,58 @@ def test_mcp_server_subprocess_fallback_stdio(tmp_path: Path) -> None:
                     },
                 }
             ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 4,
+                    "method": "tools/call",
+                    "params": {"name": "list_themes", "arguments": {}},
+                }
+            ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 5,
+                    "method": "tools/call",
+                    "params": {"name": "list_layout_blueprints", "arguments": {}},
+                }
+            ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 6,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "compile_markdown_deck",
+                        "arguments": {
+                            "markdown_path": str(showcase_md),
+                            "output_path": str(md_pptx),
+                        },
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 7,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "lint_pptx_file",
+                        "arguments": {"pptx_path": str(md_pptx)},
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 8,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "inspect_pptx_file",
+                        "arguments": {"pptx_path": str(md_pptx)},
+                    },
+                }
+            ),
         ]
     ) + "\n"
 
@@ -229,14 +346,31 @@ def test_mcp_server_subprocess_fallback_stdio(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stderr
     lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
-    assert len(lines) == 3
+    assert len(lines) == 8
 
-    resp_list, resp_audit, resp_compile = (json.loads(ln) for ln in lines)
+    (
+        resp_list,
+        resp_audit,
+        resp_compile,
+        resp_themes,
+        resp_bps,
+        resp_md,
+        resp_lint,
+        resp_insp,
+    ) = (json.loads(ln) for ln in lines)
     assert {t["name"] for t in resp_list["result"]["tools"]} == EXPECTED_TOOLS
     assert resp_audit["result"]["structuredContent"]["is_valid"] is True
     assert resp_compile["result"]["structuredContent"]["success"] is True
+    assert resp_themes["result"]["structuredContent"]["count"] == 5
+    assert resp_bps["result"]["structuredContent"]["count"] == 8
+    assert resp_md["result"]["structuredContent"]["success"] is True
+    assert resp_md["result"]["structuredContent"]["slide_count"] == 6
+    assert resp_lint["result"]["structuredContent"]["is_valid"] is True
+    assert resp_insp["result"]["structuredContent"]["slide_count"] == 6
     assert out_pptx.is_file()
+    assert md_pptx.is_file()
     assert len(Presentation(str(out_pptx)).slides) == 3
+    assert len(Presentation(str(md_pptx)).slides) == 6
 
 
 def test_mcp_server_sdk_call_tool_if_installed() -> None:
@@ -244,5 +378,9 @@ def test_mcp_server_sdk_call_tool_if_installed() -> None:
     if server is None:
         pytest.skip("Optional 'mcp' SDK not installed")
 
-    result = asyncio.run(server.call_tool("get_slide_dsl_schema", {}))
-    assert result is not None
+    tools = asyncio.run(server.list_tools())
+    assert {t.name for t in tools} == EXPECTED_TOOLS
+
+    for tool_name in ("get_slide_dsl_schema", "list_themes", "list_layout_blueprints"):
+        result = asyncio.run(server.call_tool(tool_name, {}))
+        assert result is not None
