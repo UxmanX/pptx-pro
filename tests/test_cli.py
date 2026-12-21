@@ -211,7 +211,8 @@ def test_cli_subprocess_entrypoint_version_and_global_json_flag() -> None:
         **_hidden_subprocess_kwargs(),
     )
     assert proc.returncode == 0
-    assert "pptx-pro 0.1.0" in proc.stdout
+    from pptx_pro import __version__
+    assert f"pptx-pro {__version__}" in proc.stdout
 
     proc_schema = subprocess.run(
         [sys.executable, "-m", "pptx_pro.cli", "--json", "schema"],

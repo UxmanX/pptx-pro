@@ -7,13 +7,13 @@
   },
   "metadata": {
     "description": "Official Claude Code plugin marketplace for pptx-pro — deterministic PowerPoint engineering, layout auditing, template optimization, and MCP tools.",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "plugins": [
     {
       "name": "pptx-pro",
       "description": "Deterministic JSON Slide DSL, AABB geometry collision & overflow auditor, closed-loop auto-patcher, MP4-stub template optimizer, bundled Agent Skill (skills/pptx-pro), and MCP server (pptx-pro-mcp).",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Usman Saleem",
         "url": "https://github.com/UxmanX"

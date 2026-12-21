@@ -1,9 +1,13 @@
 # `pptx-pro`
 
+<!-- mcp-name: io.github.uxmanx/pptx-pro -->
+
+[![PyPI](https://img.shields.io/pypi/v/pptx-pro.svg)](https://pypi.org/project/pptx-pro/)
 [![CI](https://github.com/UxmanX/pptx-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/UxmanX/pptx-pro/actions/workflows/ci.yml)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![MCP Ready](https://img.shields.io/badge/MCP-stdio%20server-purple.svg)](docs/mcp-setup.md)
+[![Glama MCP Server](https://glama.ai/mcp/servers/UxmanX/pptx-pro/badges/score.svg)](https://glama.ai/mcp/servers/UxmanX/pptx-pro)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-SKILL.md-orange.svg)](SKILL.md)
 
 **Deterministic PowerPoint engineering for humans and AI coding agents.** `pptx-pro` replaces fragile, coordinate-guessing slide scripts with a Pydantic v2 JSON Slide DSL, a Stage A deterministic geometry engine (AABB collision + IoU, 4-edge safe margins, Pillow font-metrics text overflow, whitespace & balance scoring), a closed-loop parametric auto-patcher, a 300-DPI Matplotlib compiler, an ISO/IEC 14496-12 MP4-stub template optimizer, a `--json` CLI, a native MCP server (`pptx-pro-mcp`), and an open-standard Agent Skill.

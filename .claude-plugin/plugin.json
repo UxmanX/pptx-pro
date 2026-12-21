@@ -1,7 +1,7 @@
 {
   "name": "pptx-pro",
   "displayName": "PPTX-Pro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Deterministic JSON Slide DSL, AABB geometry collision & Pillow font-metrics overflow auditor, closed-loop auto-patcher, MP4-stub template optimizer, and MCP server for AI-safe PowerPoint generation.",
   "author": {
     "name": "Usman Saleem",

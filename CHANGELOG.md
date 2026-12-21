@@ -4,6 +4,12 @@ All notable changes to `pptx-pro` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-21
+
+### Changed
+- Added Official MCP Registry PyPI ownership verification marker (`<!-- mcp-name: io.github.uxmanx/pptx-pro -->`), PyPI & Glama badges in `README.md`, and schema-compliant <=100-char description in `server.json`.
+- Added automated Official MCP Registry OIDC publishing job (`publish-mcp`) to `.github/workflows/publish.yml`.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
