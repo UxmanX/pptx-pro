@@ -13,12 +13,19 @@
 **Sandboxed `.pptx`/`.potx` quality linter, surgical existing-deck editor, corporate master template hydrator, zero-coordinate Markdown-to-PPTX composer, and deterministic layout auto-fixer for humans and AI coding agents.**
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/UxmanX/pptx-pro/main/docs/assets/showcase_grid.png" alt="pptx-pro v0.2.0 6-slide Markdown-to-PPTX showcase compiled with zero coordinates and native editable charts" width="100%" />
+  <img src="https://raw.githubusercontent.com/UxmanX/pptx-pro/main/docs/assets/pptx_pro_demo.gif" alt="pptx-pro animated auto-fix demo transforming a broken AI PowerPoint slide (Score 72/100) into a spotless 100/100 (A) slide with editable native charts in one command" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/UxmanX/pptx-pro/main/docs/assets/before_after_autofix.png" alt="pptx-pro Stage A deterministic geometry auditor and closed-loop auto-patcher before vs after comparison" width="100%" />
+  <img src="https://raw.githubusercontent.com/UxmanX/pptx-pro/main/docs/assets/before_after_autofix.png" alt="pptx-pro before vs after dark-studio comparison: real PowerPoint renders repaired from 72/100 to 100/100 (A)" width="100%" />
 </p>
+
+<details>
+<summary><strong>View 6-slide zero-coordinate Markdown-to-PPTX showcase grid</strong></summary>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/UxmanX/pptx-pro/main/docs/assets/showcase_grid.png" alt="pptx-pro 6-slide Markdown-to-PPTX showcase compiled with zero coordinates and native editable charts" width="100%" />
+</p>
+</details>
 
 ---
 
