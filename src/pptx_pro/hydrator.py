@@ -312,10 +312,11 @@ def apply_tag_replacements_to_slide(slide: Any, tags: Dict[str, Any]) -> int:
         ):
             total += replace_text_in_slide(slide, key, val)
         else:
-            # Match {{key}}, {{ key }}, and <<key>>
+            # Match {{key}}, {{ key }}, and <<key>> while keeping `val` strictly literal
             escaped = re.escape(key)
             pat = rf"(?:\{{\{{\s*{escaped}\s*\}}\}}|<<\s*{escaped}\s*>>)"
-            total += replace_text_in_slide(slide, pat, val, regex=True)
+            safe_val = val.replace("\\", "\\\\")
+            total += replace_text_in_slide(slide, pat, safe_val, regex=True)
     return total
 
 
@@ -717,13 +718,52 @@ def _insert_chart_in_box(
     compiler._render_element(slide, chart_elem, meta, None)
 
 
+def _remove_shape_element(shape: Any) -> None:
+    """Remove a shape's underlying XML node from its parent spTree cleanly."""
+    el = getattr(shape, "_element", None)
+    if el is not None:
+        parent = el.getparent()
+        if parent is not None:
+            parent.remove(el)
+
+
+def _fit_box_preserving_aspect(
+    image_path: str,
+    left_in: float,
+    top_in: float,
+    box_w_in: float,
+    box_h_in: float,
+) -> Tuple[float, float, float, float]:
+    """Fit an image proportionally inside a target box, centered without stretching."""
+    try:
+        from PIL import Image
+
+        with Image.open(image_path) as img:
+            px_w, px_h = img.size
+        if px_w > 0 and px_h > 0 and box_w_in > 0 and box_h_in > 0:
+            img_ratio = float(px_w) / float(px_h)
+            box_ratio = float(box_w_in) / float(box_h_in)
+            if img_ratio >= box_ratio:
+                fit_w = box_w_in
+                fit_h = box_w_in / img_ratio
+            else:
+                fit_h = box_h_in
+                fit_w = box_h_in * img_ratio
+            fit_left = left_in + (box_w_in - fit_w) / 2.0
+            fit_top = top_in + (box_h_in - fit_h) / 2.0
+            return (fit_left, fit_top, fit_w, fit_h)
+    except Exception:
+        pass
+    return (left_in, top_in, box_w_in, box_h_in)
+
+
 def _insert_picture_in_placeholder_or_box(
     slide: Any,
     image_path: str,
     placeholder: Optional[Any],
     fallback_box: Tuple[float, float, float, float],
 ) -> None:
-    """Insert an image into a PICTURE placeholder (if supported) or fitted within a target box."""
+    """Insert an image into a PICTURE placeholder (if supported) or letterbox-fitted within a target box."""
     abs_img = os.path.abspath(image_path)
     if not os.path.isfile(abs_img):
         raise FileNotFoundError(f"Image file not found: {abs_img}")
@@ -740,15 +780,17 @@ def _insert_picture_in_placeholder_or_box(
         top_in = float(placeholder.top) / EMU_PER_INCH
         w_in = float(placeholder.width) / EMU_PER_INCH
         h_in = float(placeholder.height) / EMU_PER_INCH
+        _remove_shape_element(placeholder)
     else:
         left_in, top_in, w_in, h_in = fallback_box
 
+    fit_left, fit_top, fit_w, fit_h = _fit_box_preserving_aspect(abs_img, left_in, top_in, w_in, h_in)
     slide.shapes.add_picture(
         abs_img,
-        Inches(left_in),
-        Inches(top_in),
-        width=Inches(w_in),
-        height=Inches(h_in),
+        Inches(fit_left),
+        Inches(fit_top),
+        width=Inches(fit_w),
+        height=Inches(fit_h),
     )
 
 
@@ -794,8 +836,10 @@ def hydrate_slide_content(
                     float(ph.height) / EMU_PER_INCH,
                 )
                 if "table" in ph_val:
+                    _remove_shape_element(ph)
                     _insert_table_in_box(slide, ph_val["table"], *ph_box, theme)
                 elif "chart" in ph_val:
+                    _remove_shape_element(ph)
                     _insert_chart_in_box(slide, ph_val["chart"], *ph_box, theme)
                 elif "image_path" in ph_val:
                     _insert_picture_in_placeholder_or_box(slide, ph_val["image_path"], ph, ph_box)
@@ -866,15 +910,23 @@ def hydrate_slide_content(
             )
             _populate_placeholder_text(tb, body_val, rich_text=rich_text)
 
+    has_table = isinstance(slide_spec.get("table"), dict)
+    has_chart = isinstance(slide_spec.get("chart"), dict)
     has_picture = isinstance(slide_spec.get("picture") or slide_spec.get("image_path"), str) and bool(
         (slide_spec.get("picture") or slide_spec.get("image_path") or "").strip()
     )
     usable_w = max(4.0, slide_w_in - 1.3)
     usable_h = max(2.2, slide_h_in - 2.5)
     split_gap = 0.35
+    left_w = round((usable_w - split_gap) * 0.52, 3)
+    right_left = round(0.65 + left_w + split_gap, 3)
+    right_w = round(max(2.2, usable_w - left_w - split_gap), 3)
+
+    table_used_left_fallback = False
+    chart_used_right_fallback = False
 
     # 5. Table into TABLE/OBJECT placeholder or safe content region
-    if isinstance(slide_spec.get("table"), dict):
+    if has_table:
         tbl_ph = _find_placeholder_on_slide(
             slide, allowed_types=_TABLE_PH_TYPES, used_indices=used_ph_indices
         )
@@ -886,16 +938,17 @@ def hydrate_slide_content(
                 float(tbl_ph.width) / EMU_PER_INCH,
                 float(tbl_ph.height) / EMU_PER_INCH,
             )
+            _remove_shape_element(tbl_ph)
             placeholders_filled += 1
-        elif has_picture:
-            left_w = round((usable_w - split_gap) * 0.56, 3)
+        elif has_chart or has_picture:
             box = (0.65, 1.65, left_w, usable_h)
+            table_used_left_fallback = True
         else:
             box = (0.65, 1.65, usable_w, usable_h)
         _insert_table_in_box(slide, slide_spec["table"], *box, theme)
 
     # 6. Native editable OOXML Chart into CHART/OBJECT placeholder or safe content region
-    if isinstance(slide_spec.get("chart"), dict):
+    if has_chart:
         ch_ph = _find_placeholder_on_slide(
             slide, allowed_types=_CHART_PH_TYPES, used_indices=used_ph_indices
         )
@@ -907,15 +960,18 @@ def hydrate_slide_content(
                 float(ch_ph.width) / EMU_PER_INCH,
                 float(ch_ph.height) / EMU_PER_INCH,
             )
+            _remove_shape_element(ch_ph)
             placeholders_filled += 1
+        elif table_used_left_fallback:
+            box = (right_left, 1.65, right_w, usable_h)
+            chart_used_right_fallback = True
         elif has_picture:
-            left_w = round((usable_w - split_gap) * 0.56, 3)
             box = (0.65, 1.65, left_w, usable_h)
         else:
             box = (0.65, 1.65, usable_w, usable_h)
         _insert_chart_in_box(slide, slide_spec["chart"], *box, theme)
 
-    # 7. Picture into PICTURE placeholder or right-half safe box
+    # 7. Picture into PICTURE placeholder or non-overlapping fallback box
     img_path = slide_spec.get("picture") or slide_spec.get("image_path")
     if isinstance(img_path, str) and img_path.strip():
         pic_ph = _find_placeholder_on_slide(
@@ -924,10 +980,11 @@ def hydrate_slide_content(
         if pic_ph is not None:
             used_ph_indices.add(int(pic_ph.placeholder_format.idx))
             placeholders_filled += 1
-        left_w = round((usable_w - split_gap) * 0.56, 3)
-        right_left = round(0.65 + left_w + split_gap, 3)
-        right_w = round(usable_w - left_w - split_gap, 3)
-        fallback = (right_left, 1.65, max(2.2, right_w), usable_h)
+        if chart_used_right_fallback:
+            half_h = round(max(1.2, (usable_h - 0.25) / 2.0), 3)
+            fallback = (right_left, round(1.65 + half_h + 0.25, 3), right_w, half_h)
+        else:
+            fallback = (right_left, 1.65, right_w, usable_h)
         _insert_picture_in_placeholder_or_box(slide, img_path, pic_ph, fallback)
 
     # 8. Optional extra PresentationDSL elements rendered onto the corporate slide

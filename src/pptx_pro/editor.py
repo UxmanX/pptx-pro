@@ -23,10 +23,13 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
+from pptx.opc.package import Part
+from pptx.opc.packuri import PackURI
 from pptx.oxml.ns import qn
 from pptx.util import Pt
 
@@ -122,15 +125,80 @@ def _move_slide_to_position(prs: Presentation, from_zero_idx: int, to_zero_idx: 
     sld_id_lst.insert(to_clamped, elem)
 
 
+_NON_SHAREABLE_REL_KEYWORDS = (
+    "/chart",
+    "/diagram",
+    "/comments",
+    "/oleobject",
+    "/package",
+)
+
+
+def _allocate_unique_partname(package: Any, original_partname: str) -> PackURI:
+    """Allocate a collision-free OPC PackURI matching the original folder/prefix/extension."""
+    existing = {str(p.partname).lower() for p in package.iter_parts()}
+    head, tail = original_partname.rsplit("/", 1)
+    stem, ext = os.path.splitext(tail)
+    base_prefix = re.sub(r"\d+$", "", stem) or stem
+    counter = 1
+    while True:
+        candidate = f"{head}/{base_prefix}{counter}{ext}"
+        if candidate.lower() not in existing:
+            return PackURI(candidate)
+        counter += 1
+
+
+def _clone_opc_part(package: Any, src_part: Any) -> Any:
+    """
+    Deep-clone a non-shareable OPC part (such as a ChartPart + its embedded Excel
+    workbook, or SmartArt diagram parts) under fresh unique PackURIs so duplicated
+    slides stay 100% independent with zero OOXML repair warnings.
+    """
+    new_partname = _allocate_unique_partname(package, str(src_part.partname))
+    blob = src_part.blob
+
+    # Preserve concrete python-pptx part subclass (e.g., ChartPart, XmlPart) when possible
+    if hasattr(src_part, "_element") and src_part._element is not None:
+        cloned_el = copy.deepcopy(src_part._element)
+        cloned_part = src_part.__class__(new_partname, src_part.content_type, package, cloned_el)
+    else:
+        cloned_part = Part(new_partname, src_part.content_type, package, blob)
+
+    child_rid_map: Dict[str, str] = {}
+    for old_rid, rel in src_part.rels.items():
+        if rel.is_external:
+            new_rid = cloned_part.relate_to(rel.target_ref, rel.reltype, is_external=True)
+        else:
+            child_reltype = (rel.reltype or "").lower()
+            if any(kw in child_reltype for kw in _NON_SHAREABLE_REL_KEYWORDS):
+                cloned_child = _clone_opc_part(package, rel.target_part)
+                new_rid = cloned_part.relate_to(cloned_child, rel.reltype)
+            else:
+                new_rid = cloned_part.relate_to(rel.target_part, rel.reltype)
+        child_rid_map[old_rid] = new_rid
+
+    # Rewrite any embedded rId attributes inside XML parts when newly allocated rIds differ
+    if hasattr(cloned_part, "_element") and cloned_part._element is not None and child_rid_map:
+        rel_attr_names = (qn("r:embed"), qn("r:id"), qn("r:link"))
+        for node in cloned_part._element.iter():
+            for attr in rel_attr_names:
+                val = node.get(attr)
+                if val and val in child_rid_map:
+                    node.set(attr, child_rid_map[val])
+
+    return cloned_part
+
+
 def _duplicate_slide_safely(
     prs: Presentation,
     source_zero_idx: int,
     insert_at_1based: Optional[int] = None,
 ) -> int:
     """
-    Deep-copy a slide cleanly with full OOXML relationship remapping so images,
-    media, and hyperlinks remain valid and zero dangling `.rels` are introduced.
-    Returns the 1-based index of the newly created slide.
+    Deep-copy a slide cleanly with full OOXML relationship remapping (cloning
+    non-shareable parts like charts/diagrams into unique OPC URIs while safely
+    sharing immutable media/images) so zero dangling `.rels` or shared-part
+    collisions are introduced. Returns the 1-based index of the newly created slide.
     """
     src_slide = prs.slides[source_zero_idx]
     dest_slide = prs.slides.add_slide(src_slide.slide_layout)
@@ -142,8 +210,9 @@ def _duplicate_slide_safely(
         if tag_local not in ("nvGrpSpPr", "grpSpPr"):
             dest_sp_tree.remove(child)
 
-    # Remap source slide relationships (images, media, hyperlinks) onto dest_slide.part
+    # Remap source slide relationships onto dest_slide.part, cloning non-shareable parts
     r_id_map: Dict[str, str] = {}
+    package = prs.part.package
     for old_rid, rel in src_slide.part.rels.items():
         reltype_low = (rel.reltype or "").lower()
         if "slidelayout" in reltype_low or "notesslide" in reltype_low:
@@ -151,6 +220,9 @@ def _duplicate_slide_safely(
         try:
             if rel.is_external:
                 new_rid = dest_slide.part.relate_to(rel.target_ref, rel.reltype, is_external=True)
+            elif any(kw in reltype_low for kw in _NON_SHAREABLE_REL_KEYWORDS):
+                cloned_part = _clone_opc_part(package, rel.target_part)
+                new_rid = dest_slide.part.relate_to(cloned_part, rel.reltype)
             else:
                 new_rid = dest_slide.part.relate_to(rel.target_part, rel.reltype)
             r_id_map[old_rid] = new_rid
@@ -566,8 +638,19 @@ def edit_pptx_deck(
                 compiler._render_slide_headers(new_slide, slide_dsl, meta)
                 for elem in sorted(slide_dsl.elements, key=lambda e: getattr(e, "z_index", 0)):
                     compiler._render_element(new_slide, elem, meta, slide_dsl)
+                total_slides_now = len(prs.slides)
+                display_slide_num = (
+                    max(0, min(int(position) - 1, total_slides_now - 1)) + 1
+                    if position is not None
+                    else total_slides_now
+                )
                 compiler._render_slide_footer(
-                    new_slide, slide_dsl, meta, len(prs.slides), len(prs.slides), is_template_slide=False
+                    new_slide,
+                    slide_dsl,
+                    meta,
+                    display_slide_num,
+                    total_slides_now,
+                    is_template_slide=False,
                 )
                 if slide_dsl.notes and new_slide.notes_slide.notes_text_frame is not None:
                     new_slide.notes_slide.notes_text_frame.text = slide_dsl.notes.strip()

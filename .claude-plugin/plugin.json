@@ -1,7 +1,7 @@
 {
   "name": "pptx-pro",
   "displayName": "PPTX-Pro",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Sandboxed .pptx/.potx linter & OOXML validator, surgical existing-deck editor, corporate .potx template hydrator, zero-coordinate semantic blueprints, Markdown-to-PPTX with native charts, MP4-stub shrinker, and 15-tool MCP server.",
   "author": {
     "name": "Usman Saleem",

@@ -421,3 +421,129 @@ def test_cli_edit_and_hydrate_commands(tmp_path: Path) -> None:
     assert d2["success"] is True
     assert d2["operation_results"][0]["replacements"] >= 1
     assert edited_out.is_file()
+
+
+def test_hydrator_v031_backslash_tags_aspect_fit_and_non_overlapping_table_chart(
+    tmp_path: Path,
+) -> None:
+    """Regression test for v0.3.1 fixes #1, #2, and #3 in hydrator.py."""
+    from PIL import Image
+
+    potx = _build_corporate_potx(tmp_path / "reg_corp.potx")
+    # Wide 4:1 banner image that would stretch badly if forced into a portrait box
+    wide_img = tmp_path / "banner.png"
+    Image.new("RGB", (400, 100), color=(30, 64, 175)).save(str(wide_img))
+
+    out_pptx = tmp_path / "reg_hydrated.pptx"
+    res = hydrate_template(
+        str(potx),
+        str(out_pptx),
+        {
+            "global_tags": {
+                "client_name": r"C:\Clients\1\Acme\g<0>",
+                "region": r"NA\West\1",
+            },
+            "slides": [
+                # Blank layout with BOTH table and chart -> must split side-by-side (zero collision!)
+                {
+                    "layout": "Blank",
+                    "title": "Table & Chart Side-by-Side",
+                    "table": {
+                        "headers": ["Region", "ARR"],
+                        "rows": [["NA", "$24M"], ["EMEA", "$18M"]],
+                    },
+                    "chart": {
+                        "chart_type": "bar",
+                        "title": "ARR",
+                        "categories": ["NA", "EMEA"],
+                        "series": [{"name": "ARR", "values": [24, 18]}],
+                    },
+                },
+                # Blank layout with wide 4:1 image -> must preserve 4:1 aspect ratio
+                {
+                    "layout": "Blank",
+                    "title": "Aspect Ratio Check",
+                    "picture": str(wide_img),
+                },
+            ],
+        },
+        run_lint=True,
+    )
+    assert out_pptx.is_file()
+    assert res["lint_error_count"] == 0
+
+    prs = Presentation(str(out_pptx))
+    # Fix #1: literal backslashes preserved verbatim without re.error
+    slide1_text = "\n".join(sh.text for sh in prs.slides[0].shapes if sh.has_text_frame)
+    assert r"C:\Clients\1\Acme\g<0>" in slide1_text
+    assert r"NA\West\1" in slide1_text
+
+    # Fix #3: table and chart on slide 2 do NOT collide
+    s2_table = next(sh for sh in prs.slides[1].shapes if sh.has_table)
+    s2_chart = next(sh for sh in prs.slides[1].shapes if sh.has_chart)
+    assert s2_table.left + s2_table.width <= s2_chart.left
+
+    # Fix #2: 4:1 image kept ~4:1 aspect ratio inside fallback box
+    s3_pic = next(sh for sh in prs.slides[2].shapes if sh.shape_type == 13)  # PICTURE
+    aspect = float(s3_pic.width) / float(s3_pic.height)
+    assert 3.8 <= aspect <= 4.2, f"Expected ~4.0 aspect ratio, got {aspect:.2f}"
+
+
+def test_editor_v031_duplicate_chart_slide_independent_and_mid_deck_footer(
+    tmp_path: Path,
+) -> None:
+    """Regression test for v0.3.1 fixes #4 (independent chart cloning) and #5 (mid-deck footer)."""
+    from pptx_pro.markdown_parser import compile_markdown_deck
+
+    repo_root = Path(__file__).resolve().parent.parent
+    src_pptx = tmp_path / "chart_src.pptx"
+    md_text = (repo_root / "examples" / "showcase_deck.md").read_text(encoding="utf-8")
+    ok, _msg, _dsl = compile_markdown_deck(md_text, str(src_pptx), theme="modern_cobalt")
+    assert ok
+
+    out_pptx = tmp_path / "chart_dup_edited.pptx"
+    # Slide 2 of showcase_deck.md has a native editable chart
+    ops = [
+        {"op": "duplicate_slide", "slide_index": 2, "insert_at": 3},
+        {
+            "op": "update_chart_data",
+            "slide_index": 3,
+            "chart_index": 0,
+            "categories": ["Q1", "Q2"],
+            "series": [{"name": "Mutated", "values": [99.0, 120.0]}],
+            "chart_title": "Duplicated Slide Independent Chart",
+        },
+        {
+            "op": "add_slide",
+            "blueprint": "two_column_comparison",
+            "position": 2,
+            "content": {
+                "title": "Inserted At Slide Two",
+                "left_title": "Before",
+                "left_items": ["Item A"],
+                "right_title": "After",
+                "right_items": ["Item B"],
+            },
+        },
+    ]
+    res = edit_pptx_deck(str(src_pptx), str(out_pptx), ops, run_lint=True)
+    assert out_pptx.is_file()
+    assert res["operations_applied"] == 3
+
+    lint_rep = lint_pptx_file(str(out_pptx))
+    assert lint_rep.ooxml_issues == []
+
+    prs = Presentation(str(out_pptx))
+    # Inserted slide at position 2 (index 1) should show "2 / 8" in its footer, not "8 / 8"
+    s2_texts = [sh.text for sh in prs.slides[1].shapes if sh.has_text_frame]
+    assert any("2 / 8" in t for t in s2_texts), f"Expected '2 / 8' footer, got {s2_texts}"
+
+    # Original chart slide (now index 2) and duplicated chart slide (now index 3) must use DIFFERENT chart parts
+    orig_chart_shape = next(sh for sh in prs.slides[2].shapes if sh.has_chart)
+    dup_chart_shape = next(sh for sh in prs.slides[3].shapes if sh.has_chart)
+    assert str(orig_chart_shape.chart.part.partname) != str(dup_chart_shape.chart.part.partname)
+    # Mutating duplicated chart must NOT have mutated the original chart's series!
+    orig_series_names = [s.name for s in orig_chart_shape.chart.series]
+    dup_series_names = [s.name for s in dup_chart_shape.chart.series]
+    assert "Mutated" not in orig_series_names
+    assert dup_series_names == ["Mutated"]

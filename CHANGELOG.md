@@ -4,6 +4,15 @@ All notable changes to `pptx-pro` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-22
+
+### Fixed
+- **Literal Backslashes in Template Tags (`pptx_pro.hydrator`)**: Escaped replacement values in `apply_tag_replacements_to_slide()` so tag values containing Windows file paths or regex-like sequences (`C:\Reports\1`, `\g<0>`) replace verbatim instead of triggering `re.error` or corrupting text.
+- **Aspect-Ratio-Preserving Image Fitting (`pptx_pro.hydrator`)**: Fallback image insertion in `_insert_picture_in_placeholder_or_box()` now letterbox-fits images proportionally inside the target box using Pillow dimensions instead of stretching to fill both axes, and removes any unused placeholder shape underneath.
+- **Clean Placeholder Removal & Non-Overlapping Table/Chart Fallbacks (`pptx_pro.hydrator`)**: Hydrating a table or chart into a layout placeholder now removes the empty underlying `"Click to add text"` placeholder XML node; slides declaring both `table` and `chart` without separate placeholders automatically split side-by-side instead of colliding.
+- **Independent Chart/Diagram Cloning on `duplicate_slide` (`pptx_pro.editor`)**: `_duplicate_slide_safely()` now deep-clones non-shareable OOXML parts (`ChartPart` + embedded Excel workbooks, SmartArt diagrams, comments) into unique OPC `PackURI`s so duplicated chart slides edit independently with zero PowerPoint repair warnings.
+- **Accurate Mid-Deck Footer Slide Numbering (`pptx_pro.editor`)**: `add_slide` with a semantic blueprint and explicit `position` now computes the target 1-based slide index before rendering the footer.
+
 ## [0.3.0] - 2026-12-21
 
 ### Security
