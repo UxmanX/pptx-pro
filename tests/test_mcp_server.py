@@ -32,6 +32,8 @@ EXPECTED_TOOLS = {
     "compile_markdown_deck",
     "list_layout_blueprints",
     "list_themes",
+    "edit_pptx_deck",
+    "hydrate_pptx_template",
 }
 
 
@@ -47,10 +49,14 @@ def _hidden_subprocess_kwargs() -> Dict[str, Any]:
 
 
 def test_mcp_tool_specs_and_sdk_registration() -> None:
-    assert len(EXPECTED_TOOLS) == 13
+    assert len(EXPECTED_TOOLS) == 15
     spec_names = {spec["name"] for spec in mcp_server.TOOL_SPECS}
     assert spec_names == EXPECTED_TOOLS
     assert set(mcp_server.TOOL_HANDLERS.keys()) == EXPECTED_TOOLS
+
+    # Verify zero unguarded os.path.abspath calls remain in mcp_server.py
+    mcp_src = (REPO_ROOT / "src" / "pptx_pro" / "mcp_server.py").read_text(encoding="utf-8")
+    assert "os.path.abspath" not in mcp_src
 
     server = mcp_server.create_mcp_server()
     if server is not None:
@@ -206,6 +212,50 @@ def test_mcp_tools_end_to_end_invocation(
     assert fix_pptx_res["after_score"] > fix_pptx_res["before_score"]
     assert fixed_pptx.is_file()
 
+    # 11. edit_pptx_deck on compiled showcase deck
+    edited_pptx = tmp_path / "mcp_edited.pptx"
+    edit_res = mcp_server.edit_pptx_deck(
+        source_path=str(md_out),
+        output_path=str(edited_pptx),
+        operations=[
+            {"op": "replace_text", "find": "Nimbus Cloud", "replace": "Stratos Cloud"},
+            {"op": "set_notes", "slide_index": 1, "text": "Updated MCP speaker note"},
+        ],
+    )
+    assert edit_res["success"] is True
+    assert edit_res["operations_applied"] == 2
+    assert edit_res["lint_is_valid"] is True
+    assert edited_pptx.is_file()
+
+    # 12. hydrate_pptx_template on a corporate template
+    tpl_pptx = tmp_path / "mcp_corp_tpl.pptx"
+    prs_tpl = Presentation()
+    s_tpl = prs_tpl.slides.add_slide(prs_tpl.slide_layouts[0])
+    s_tpl.shapes.title.text = "Review for {{client}}"
+    prs_tpl.save(str(tpl_pptx))
+
+    hydrated_pptx = tmp_path / "mcp_hydrated.pptx"
+    hyd_res = mcp_server.hydrate_pptx_template(
+        template_path=str(tpl_pptx),
+        output_path=str(hydrated_pptx),
+        hydration_spec={
+            "global_tags": {"client": "Acme Robotics"},
+            "slides": [
+                {
+                    "layout": "Title and Content",
+                    "title": "Q4 Highlights",
+                    "body": ["Revenue up **32%**", "Zero Sev-1 outages"],
+                }
+            ],
+        },
+    )
+    assert hyd_res["success"] is True
+    assert hyd_res["tags_replaced"] >= 1
+    assert hyd_res["slides_created"] == 1
+    assert hyd_res["total_slides"] == 2
+    assert hyd_res["lint_is_valid"] is True
+    assert hydrated_pptx.is_file()
+
 
 def test_jsonrpc_stdio_newline_and_content_length_framing() -> None:
     # A. Newline-delimited JSON-RPC 2.0 framing
@@ -242,6 +292,7 @@ def test_jsonrpc_stdio_newline_and_content_length_framing() -> None:
 
     assert responses[0]["id"] == 1
     assert responses[0]["result"]["serverInfo"]["name"] == "pptx-pro"
+    assert responses[0]["result"]["serverInfo"]["version"] == mcp_server.__version__
     assert responses[1]["id"] == 2
     assert {t["name"] for t in responses[1]["result"]["tools"]} == EXPECTED_TOOLS
     assert responses[2]["id"] == 3

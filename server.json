@@ -2,18 +2,18 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.UxmanX/pptx-pro",
   "title": "PPTX-Pro",
-  "description": "Universal PPTX linter, OOXML validator, Markdown-to-PPTX, native charts & 13 MCP tools.",
+  "description": "Sandboxed PPTX/POTX linter, editor, corporate template hydrator, Markdown-to-PPTX & 15 MCP tools.",
   "websiteUrl": "https://github.com/UxmanX/pptx-pro",
   "repository": {
     "url": "https://github.com/UxmanX/pptx-pro",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "pptx-pro",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
@@ -32,6 +32,12 @@
         "type": "stdio"
       },
       "environmentVariables": [
+        {
+          "name": "PPTX_PRO_ALLOWED_ROOTS",
+          "description": "Optional OS pathsep-delimited list of allowed root directories for MCP file access (defaults safely to cwd and tempdir; set '*' to explicitly opt into unrestricted access).",
+          "isRequired": false,
+          "isSecret": false
+        },
         {
           "name": "GEMINI_API_KEY",
           "description": "Optional Google Gemini API key for Stage B VLM aesthetic auditing (deterministic offline heuristic fallback is used when unset).",

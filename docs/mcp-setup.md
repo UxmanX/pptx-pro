@@ -1,6 +1,6 @@
 # MCP Setup Guide for `pptx-pro`
 
-`pptx-pro` ships a native 13-tool Model Context Protocol (MCP) server (`pptx-pro-mcp`) over **stdio**. It automatically uses the official MCP Python SDK (`mcp.server.fastmcp.FastMCP` on `mcp` 1.x or `mcp.server.mcpserver.MCPServer` on `mcp` 2.x) when the `mcp` extra is installed (`pptx-pro[mcp]`) and falls back to a built-in pure-Python stdlib JSON-RPC 2.0 stdio transport when running with zero optional extras.
+`pptx-pro` ships a native, path-sandboxed 15-tool Model Context Protocol (MCP) server (`pptx-pro-mcp`) over **stdio**. It automatically uses the official MCP Python SDK (`mcp.server.fastmcp.FastMCP` on `mcp` 1.x or `mcp.server.mcpserver.MCPServer` on `mcp` 2.x) when the `mcp` extra is installed (`pptx-pro[mcp]`) and falls back to a built-in pure-Python stdlib JSON-RPC 2.0 stdio transport when running with zero optional extras.
 
 ---
 
@@ -13,7 +13,8 @@
   # or minimal core install (uses built-in JSON-RPC 2.0 stdio fallback):
   pip install pptx-pro
   ```
-- **Optional environment variables:**
+- **Optional environment variables & security flags:**
+  - `PPTX_PRO_ALLOWED_ROOTS` (or repeatable CLI `--allowed-root <dir>`): OS `os.pathsep`-delimited (`:` on Linux/macOS, `;` on Windows) list of allowed root directories for MCP file access. Defaults safely to `[cwd, tempdir]` to block path-traversal and symlink escapes. Pass `*` only if you explicitly want unrestricted local filesystem access.
   - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`): Enables Stage B Vision-Language aesthetic auditing. Omit to run 100% locally with deterministic geometry auditing, universal `.pptx` linting, and offline heuristic scoring.
 
 ---
@@ -194,16 +195,18 @@ Or invoke via Python module:
 
 ---
 
-## Exposed MCP Tools (13 Total)
+## Exposed MCP Tools (15 Sandboxed Tools)
 
-Every tool returns structured JSON suitable for direct agent consumption:
+Every tool validates all file/directory arguments against the allowed-root sandbox and returns structured JSON suitable for direct agent consumption:
 
 | Tool | Purpose |
 | --- | --- |
-| `lint_pptx_file` | Lints *any* existing `.pptx` deck for OOXML ZIP/XML integrity, dangling `.rels` targets, orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, Pillow text overflow, font sprawl, tiny text, and WCAG 2.1 contrast (returns 0–100 score and A–F grade). |
-| `inspect_pptx_file` | Extracts structured slides, dimensions, masters/layouts, shape coordinates, text, tables, native chart metadata, speaker notes, detected font families, theme/accent colors, and media inventory from any `.pptx`. |
+| `lint_pptx_file` | Lints *any* existing `.pptx` or `.potx` deck for OOXML ZIP/XML integrity, dangling `.rels` targets, orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, Pillow text overflow, font sprawl, tiny text, and WCAG 2.1 contrast (returns 0–100 score and A–F grade). |
+| `inspect_pptx_file` | Extracts structured slides, dimensions, master layouts with native placeholder maps, `{{tag}}` tokens, shape coordinates, text, tables, native chart metadata, speaker notes, detected font families, theme colors/fonts, and media inventory from any `.pptx`/`.potx`. |
 | `fix_pptx_file` | Directly repairs out-of-bounds shapes and overflowing text frames on an existing `.pptx` file and reports before/after lint scores and fixes applied. |
-| `compile_markdown_deck` | Compiles a structured Markdown string or `.md` file directly into a collision-free 16:9 `.pptx` deck with semantic blueprints, curated themes, native editable charts, rich text, and speaker notes. |
+| `edit_pptx_deck` | Applies an atomic batch of 10 edit operations (`replace_text`, `set_shape_text`, `set_notes`, `update_table_cell`, `update_chart_data`, `add_element`, `add_slide`, `duplicate_slide`, `delete_slide`, `reorder_slides`) to any existing `.pptx`/`.potx` while preserving formatting and OOXML `.rels` integrity. |
+| `hydrate_pptx_template` | Hydrates a corporate `.potx` or `.pptx` master template (with transparent in-memory `.potx` normalization), filling native placeholders, replacing `{{tag}}` tokens across split XML runs, and preserving 100% of masters, logos, fonts, and theme colors. |
+| `compile_markdown_deck` | Compiles a structured Markdown string or `.md` file directly into a collision-free 16:9 `.pptx` deck with semantic blueprints, curated themes, native editable charts, rich text, speaker notes, and optional corporate template inheritance. |
 | `list_layout_blueprints` | Returns metadata, content fields, and example payloads for all 8 zero-coordinate 16:9 golden-ratio semantic layout blueprints. |
 | `list_themes` | Returns metadata and complete color/font tokens for all 5 WCAG-AA-verified curated themes (`modern_cobalt`, `midnight_dark`, `emerald_exec`, `warm_editorial`, `minimal_mono`). |
 | `get_slide_dsl_schema` | Returns the complete Pydantic v2 JSON Schema for `PresentationDSL` so agents generate valid custom slide specs on the first attempt. |

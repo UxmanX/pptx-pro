@@ -6,11 +6,11 @@
 [![CI](https://github.com/UxmanX/pptx-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/UxmanX/pptx-pro/actions/workflows/ci.yml)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![MCP Ready](https://img.shields.io/badge/MCP-13%20tools%20(stdio)-purple.svg)](docs/mcp-setup.md)
+[![MCP Ready](https://img.shields.io/badge/MCP-15%20tools%20(sandboxed)-purple.svg)](docs/mcp-setup.md)
 [![Glama MCP Server](https://glama.ai/mcp/servers/UxmanX/pptx-pro/badges/score.svg)](https://glama.ai/mcp/servers/UxmanX/pptx-pro)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-SKILL.md-orange.svg)](SKILL.md)
 
-**Universal `.pptx` quality linter, zero-coordinate Markdown-to-PPTX composer, native editable chart compiler, and deterministic layout auto-fixer for humans and AI coding agents.**
+**Sandboxed `.pptx`/`.potx` quality linter, surgical existing-deck editor, corporate master template hydrator, zero-coordinate Markdown-to-PPTX composer, and deterministic layout auto-fixer for humans and AI coding agents.**
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/UxmanX/pptx-pro/main/docs/assets/showcase_grid.png" alt="pptx-pro v0.2.0 6-slide Markdown-to-PPTX showcase compiled with zero coordinates and native editable charts" width="100%" />
@@ -22,16 +22,18 @@
 
 ---
 
-## Four Core Differentiators
+## Five Core Differentiators
 
-1. **Universal `.pptx` Linter + OOXML Integrity Validator + Direct Auto-Fixer (Works on *Any* Deck)**
+1. **Universal `.pptx`/`.potx` Linter + OOXML Integrity Validator + Direct Auto-Fixer (Works on *Any* Deck)**
    Audit decks created by `python-pptx`, `PptxGenJS`, Google Slides, Gamma, Copilot, or PowerPoint in one command (`pptx-pro lint deck.pptx --json`). Catches corrupt ZIP parts, malformed XML, dangling `.rels` targets (that trigger PowerPoint's *"We found a problem with some content"* dialog), orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, Pillow glyph-metrics text overflows, font sprawl, tiny text, and WCAG 2.1 contrast failures—then repairs bounds & overflows directly via `pptx-pro fix`.
-2. **Zero-Coordinate Semantic Blueprints + Markdown-to-PPTX + Native Editable Charts**
-   Stop guessing inches. Compile structured Markdown (`pptx-pro from-markdown deck.md -o out.pptx`) or 8 golden-ratio 16:9 blueprints (`title_hero`, `section_divider`, `kpi_dashboard`, `chart_with_takeaways`, `two_column_comparison`, `data_table_slide`, `bento_grid`, `timeline_roadmap`) across 5 WCAG-AA themes (including `midnight_dark`), producing real editable PowerPoint OOXML charts (`render_mode="native"`, with 300-DPI `"matplotlib"` fallback), rich inline markdown (`**bold**`, `*italic*`, `` `code` ``), and speaker notes.
-3. **36-Byte ISO/IEC 14496-12 MP4-Stub Template Shrinker (500 MB → ~2 MB)**
+2. **Surgical Existing-Deck Editor + Native `.potx` Corporate Master Template Hydrator**
+   Modify *any* existing `.pptx` atomically (`pptx-pro edit` / MCP `edit_pptx_deck`) with formatting-preserving run-span `replace_text`, `set_shape_text`, `set_notes`, `update_table_cell`, live native `update_chart_data`, `add_element`, `add_slide`, OOXML-safe `duplicate_slide`, `delete_slide`, and `reorder_slides`. Hydrate real corporate `.potx`/`.pptx` templates (`pptx-pro hydrate` / MCP `hydrate_pptx_template`) with transparent in-memory `.potx` content-type normalization, native placeholder filling, `{{tag}}` replacement across split XML runs, and automatic `ppt/theme/theme1.xml` brand color/font extraction.
+3. **Zero-Coordinate Semantic Blueprints + Markdown-to-PPTX + Native Editable Charts**
+   Stop guessing inches. Compile structured Markdown (`pptx-pro from-markdown deck.md -o out.pptx [--template corp.potx]`) or 8 golden-ratio 16:9 blueprints (`title_hero`, `section_divider`, `kpi_dashboard`, `chart_with_takeaways`, `two_column_comparison`, `data_table_slide`, `bento_grid`, `timeline_roadmap`) across 5 WCAG-AA themes (including `midnight_dark`), producing real editable PowerPoint OOXML charts (`render_mode="native"`, with 300-DPI `"matplotlib"` fallback), rich inline markdown (`**bold**`, `*italic*`, `` `code` ``), and speaker notes.
+4. **36-Byte ISO/IEC 14496-12 MP4-Stub Template Shrinker (500 MB → ~2 MB)**
    Replaces multi-hundred-MB embedded template videos with a valid 36-byte ISO MP4 stub (`ftyp` + `free`) and purges unreferenced `ppt/media/*` assets while keeping 100% of slide masters, themes, poster frames, and XML relationships intact—zero repair warnings.
-4. **13 MCP Tools + Agent Skill (`SKILL.md`) + Agent-Native `--json` CLI**
-   Ships an official MCP server (`pptx-pro-mcp`, supporting `FastMCP`/`MCPServer` AND a built-in zero-dependency pure-Python stdlib JSON-RPC 2.0 fallback), an open-standard `SKILL.md` (`npx skills add UxmanX/pptx-pro`), a Claude Code plugin marketplace manifest, and `--json` output across all 16 CLI subcommands.
+5. **Sandboxed 15-Tool MCP Server (Glama TDQS Grade A) + Agent Skill (`SKILL.md`) + `--json` CLI**
+   Ships an allowed-root path-traversal-hardened MCP server (`pptx-pro-mcp`, enforcing `PPTX_PRO_ALLOWED_ROOTS` / `--allowed-root` across every tool parameter and nested DSL/edit/hydration path, supporting `FastMCP`/`MCPServer` AND a zero-dependency pure-Python stdlib JSON-RPC 2.0 fallback), an open-standard `SKILL.md` (`npx skills add UxmanX/pptx-pro`), a Claude Code plugin marketplace manifest, and `--json` output across all 18 CLI subcommands.
 
 ---
 
@@ -39,16 +41,18 @@
 
 | Capability | `pptx-pro` | Raw `python-pptx` | `PptxGenJS` | Typical PowerPoint MCP Servers |
 | --- | :---: | :---: | :---: | :---: |
-| **Universal `.pptx` Linter + OOXML Dangling-`.rels` Validator + WCAG Contrast** | Yes | No | No | No |
+| **Allowed-Root Path-Traversal Sandbox (Incl. Nested DSL & Symlinks)** | Yes | N/A | N/A | Rarely / unguarded |
+| **Universal `.pptx`/`.potx` Linter + OOXML Dangling-`.rels` Validator + WCAG Contrast** | Yes | No | No | No |
+| **Surgical Existing-Deck Editor (`edit_pptx_deck`: 10 Atomic Ops, Live Charts)** | Yes | Manual | New decks only | 30–160 bloated micro-tools |
+| **Native `.potx` & Corporate Master Template Hydration (`hydrate_pptx_template`)** | Yes | Crashes on `.potx` | No | Partial |
 | **Direct `.pptx` Auto-Fixer (`fix_pptx_file`) + Closed-Loop DSL Patcher** | Yes | No | No | No |
 | **Zero-Coordinate Markdown-to-PPTX + 8 Semantic Blueprints + 5 Curated Themes** | Yes | No | No | Partial / templates only |
 | **Native Editable OOXML Charts + 300-DPI Matplotlib Fallback + Rich Text + Notes** | Yes | Manual XML | Built-in JS charts | Basic shapes |
 | **Stage A Deterministic AABB Collision (IoU) & Pillow Font-Metrics Text Fit** | Yes | No | No | No |
-| **Stage B Batched VLM Visual Auditor (w/ Offline Heuristic Fallback)** | Yes | No | No | No |
 | **36-Byte ISO MP4-Stub Template Shrinker (500 MB → ~2 MB, Zero Repair Errors)** | Yes | No | No | No |
 | **Cross-Platform PNG Rendering (LibreOffice + PyMuPDF / Windows COM)** | Yes | No | No | OS-specific |
-| **13-Tool MCP Server (`FastMCP` + Zero-Dep JSON-RPC 2.0 Fallback)** | Yes | No | No | MCP only |
-| **Agent-Native `--json` CLI (16 Subcommands) + `SKILL.md`** | Yes | Library only | Library only | No |
+| **15-Tool Sandboxed MCP Server (`FastMCP` + Zero-Dep JSON-RPC 2.0 Fallback)** | Yes | No | No | MCP only |
+| **Agent-Native `--json` CLI (18 Subcommands) + `SKILL.md`** | Yes | Library only | Library only | No |
 
 ---
 
@@ -110,13 +114,19 @@ Or install as a full Claude Code plugin (bundles both `skills/pptx-pro` and `ppt
 
 ## Quickstart Workflows
 
-### 1. Lint, Inspect & Repair *Any* Existing `.pptx` Deck
+### 1. Lint, Inspect, Edit & Repair *Any* Existing `.pptx` / `.potx` Deck
 ```bash
 # Score any deck 0-100 (Grade A-F): OOXML integrity, dangling .rels, collisions, overflow, fonts & WCAG contrast
 pptx-pro lint existing_deck.pptx --json
 
-# Extract structured slides, shapes, tables, native charts, speaker notes, fonts & media inventory
-pptx-pro inspect existing_deck.pptx --json
+# Extract slides, master layout placeholder maps, {{tags}}, shapes, tables, charts, notes & theme colors
+pptx-pro inspect corporate_template.potx --json
+
+# Apply atomic edits (replace text, update table cells/native charts, add/duplicate/delete/reorder slides)
+pptx-pro edit existing_deck.pptx -o updated_deck.pptx --ops edits.json --json
+
+# Hydrate a corporate .potx/.pptx master template preserving 100% of masters, logos, fonts & colors
+pptx-pro hydrate corporate_template.potx -o q4_board_deck.pptx --spec hydration.json --json
 
 # Auto-fix out-of-bounds shapes and overflowing text frames directly on a .pptx file
 pptx-pro fix existing_deck.pptx -o repaired_deck.pptx --json
@@ -210,14 +220,18 @@ print(f"{stats['original_size_mb']} MB -> {stats['new_size_mb']} MB ({stats['sav
 
 ---
 
-## 13 MCP Tools (`pptx-pro-mcp`)
+## 15 Sandboxed MCP Tools (`pptx-pro-mcp`)
+
+All MCP file and directory arguments (including nested `template_path` / `image_path` fields) are strictly validated against `PPTX_PRO_ALLOWED_ROOTS` / `--allowed-root` (defaulting safely to `[cwd, tempdir]`).
 
 | Category | Tool | Description |
 | --- | --- | --- |
-| **Universal `.pptx` QA** | `lint_pptx_file` | Lint any `.pptx` for OOXML integrity, dangling `.rels`, collisions, bounds, Pillow text overflow, font sprawl & WCAG contrast. |
-| **Universal `.pptx` QA** | `inspect_pptx_file` | Extract slides, shapes, coordinates, tables, native chart metadata, speaker notes, fonts, theme colors & media. |
-| **Universal `.pptx` QA** | `fix_pptx_file` | Directly repair out-of-bounds shapes and overflowing text frames on an existing `.pptx` with before/after score delta. |
-| **Zero-Coord Composer** | `compile_markdown_deck` | Compile a Markdown string or `.md` file directly into a collision-free 16:9 `.pptx` with native editable charts & notes. |
+| **Universal `.pptx`/`.potx` QA** | `lint_pptx_file` | Lint any `.pptx`/`.potx` for OOXML integrity, dangling `.rels`, collisions, bounds, Pillow text overflow, font sprawl & WCAG contrast. |
+| **Universal `.pptx`/`.potx` QA** | `inspect_pptx_file` | Extract slides, master layout placeholder maps, `{{tag}}` tokens, shapes, tables, native chart metadata, speaker notes, fonts, theme colors & media. |
+| **Universal `.pptx`/`.potx` QA** | `fix_pptx_file` | Directly repair out-of-bounds shapes and overflowing text frames on an existing `.pptx` with before/after score delta. |
+| **Existing-Deck Editing** | `edit_pptx_deck` | Apply 10 atomic edit operations (`replace_text`, `set_shape_text`, `set_notes`, `update_table_cell`, `update_chart_data`, `add_element`, `add_slide`, `duplicate_slide`, `delete_slide`, `reorder_slides`) with optional post-edit linting. |
+| **Corporate Templates** | `hydrate_pptx_template` | Hydrate corporate `.potx`/`.pptx` master templates (transparent `.potx` normalization, native placeholder filling, formatting-preserving `{{tag}}` replacement & brand theme extraction). |
+| **Zero-Coord Composer** | `compile_markdown_deck` | Compile a Markdown string or `.md` file directly into a collision-free 16:9 `.pptx` with native editable charts, notes, and optional corporate template inheritance. |
 | **Zero-Coord Composer** | `list_layout_blueprints` | Inspect all 8 golden-ratio 16:9 semantic blueprints (`title_hero` through `timeline_roadmap`) and example payloads. |
 | **Zero-Coord Composer** | `list_themes` | List all 5 WCAG-AA-verified design themes (`modern_cobalt`, `midnight_dark`, `emerald_exec`, `warm_editorial`, `minimal_mono`). |
 | **Precision DSL** | `get_slide_dsl_schema` | Export the full Pydantic v2 JSON Schema for `PresentationDSL`. |
@@ -234,7 +248,7 @@ print(f"{stats['original_size_mb']} MB -> {stats['new_size_mb']} MB ({stats['sav
 
 `pptx-pro` is listed on the **[Glama MCP Server Directory (`UxmanX/pptx-pro`)](https://glama.ai/mcp/servers/UxmanX/pptx-pro)** with a root `Dockerfile` for containerized inspection. Before installing locally, you can:
 
-- Browse all 13 MCP tools, parameter schemas, and live quality scores on the **[Glama server page](https://glama.ai/mcp/servers/UxmanX/pptx-pro)**
+- Browse all 15 MCP tools, parameter schemas, and live quality scores on the **[Glama server page](https://glama.ai/mcp/servers/UxmanX/pptx-pro)**
 - Test the server interactively online using **[Glama MCP Inspector](https://glama.ai/mcp/inspector)**
 
 [![Glama MCP Server](https://glama.ai/mcp/servers/UxmanX/pptx-pro/badges/score.svg)](https://glama.ai/mcp/servers/UxmanX/pptx-pro)

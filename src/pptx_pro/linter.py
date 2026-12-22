@@ -24,12 +24,17 @@ import zipfile
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from pptx import Presentation
 from pptx.enum.dml import MSO_COLOR_TYPE, MSO_FILL
 from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
 from pptx.util import Pt
 
 from .geometry import BoundingBox, estimate_text_capacity
+from .hydrator import (
+    extract_layout_placeholders,
+    is_potx_archive,
+    open_presentation,
+    scan_template_tags_in_presentation,
+)
 from .template_optimizer import VIDEO_EXTENSIONS, inventory_template_media
 
 EMU_PER_INCH: float = 914400.0
@@ -202,8 +207,11 @@ class PptxInspectionReport:
     slides: List[SlideInspection] = field(default_factory=list)
     font_families: List[str] = field(default_factory=list)
     theme_colors: Dict[str, str] = field(default_factory=dict)
+    theme_fonts: Dict[str, str] = field(default_factory=dict)
     accent_colors: List[str] = field(default_factory=list)
     media_summary: Dict[str, Any] = field(default_factory=dict)
+    is_potx: bool = False
+    template_tags: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -213,12 +221,15 @@ class PptxInspectionReport:
             "slide_height_in": self.slide_height_in,
             "aspect_ratio": self.aspect_ratio,
             "slide_count": self.slide_count,
+            "is_potx": self.is_potx,
             "core_properties": dict(self.core_properties),
             "slide_masters": list(self.slide_masters),
             "slides": [s.to_dict() for s in self.slides],
             "font_families": list(self.font_families),
             "theme_colors": dict(self.theme_colors),
+            "theme_fonts": dict(self.theme_fonts),
             "accent_colors": list(self.accent_colors),
+            "template_tags": list(self.template_tags),
             "media_summary": dict(self.media_summary),
         }
 
@@ -1264,7 +1275,7 @@ def lint_pptx_file(
 
     if can_open:
         try:
-            prs = Presentation(abs_path)
+            prs = open_presentation(abs_path)
         except Exception as exc:
             ooxml_issues.append(
                 LintIssue(
@@ -1927,7 +1938,8 @@ def inspect_pptx_file(pptx_path: str) -> PptxInspectionReport:
     except Exception:
         media_summary = {}
 
-    prs = Presentation(abs_path)
+    potx_flag = is_potx_archive(abs_path)
+    prs = open_presentation(abs_path)
     slide_w_in = round(float(prs.slide_width) / EMU_PER_INCH, 4)
     slide_h_in = round(float(prs.slide_height) / EMU_PER_INCH, 4)
     aspect_ratio = _format_aspect_ratio(slide_w_in, slide_h_in)
@@ -1943,10 +1955,17 @@ def inspect_pptx_file(pptx_path: str) -> PptxInspectionReport:
 
     slide_masters: List[Dict[str, Any]] = []
     for m_idx, master in enumerate(prs.slide_masters):
-        layouts_list = [
-            {"index": l_idx, "name": getattr(layout, "name", None) or f"Layout {l_idx + 1}"}
-            for l_idx, layout in enumerate(master.slide_layouts)
-        ]
+        layouts_list = []
+        for l_idx, layout in enumerate(master.slide_layouts):
+            phs = extract_layout_placeholders(layout)
+            layouts_list.append(
+                {
+                    "index": l_idx,
+                    "name": getattr(layout, "name", None) or f"Layout {l_idx + 1}",
+                    "placeholder_count": len(phs),
+                    "placeholders": phs,
+                }
+            )
         slide_masters.append(
             {
                 "index": m_idx,
@@ -2057,6 +2076,7 @@ def inspect_pptx_file(pptx_path: str) -> PptxInspectionReport:
         )
 
     accent_colors = [theme_colors[k] for k in _ACCENT_COLOR_KEYS if k in theme_colors]
+    template_tags = scan_template_tags_in_presentation(prs)
 
     return PptxInspectionReport(
         file_path=abs_path,
@@ -2070,8 +2090,11 @@ def inspect_pptx_file(pptx_path: str) -> PptxInspectionReport:
         slides=slides_inspections,
         font_families=sorted(deck_fonts_map.values()),
         theme_colors=theme_colors,
+        theme_fonts=theme_fonts,
         accent_colors=accent_colors,
         media_summary=media_summary,
+        is_potx=potx_flag,
+        template_tags=template_tags,
     )
 
 
@@ -2170,7 +2193,7 @@ def fix_pptx_file(
     with zipfile.ZipFile(abs_source, "r") as z:
         _colors, theme_fonts = _extract_theme_info_from_zip(z)
 
-    prs = Presentation(abs_source)
+    prs = open_presentation(abs_source)
     slide_w_in = float(prs.slide_width) / EMU_PER_INCH
     slide_h_in = float(prs.slide_height) / EMU_PER_INCH
 

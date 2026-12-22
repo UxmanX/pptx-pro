@@ -43,6 +43,7 @@ from .dsl import (
     parse_element,
 )
 from .geometry import DeterministicGeometricAuditor
+from .hydrator import open_presentation
 from .patcher import auto_resolve_violations
 from .renderer import render_presentation
 from .themes import (
@@ -866,7 +867,7 @@ class PresentationCompiler:
 
         meta = deck_dsl.meta
         if meta.template_path and os.path.exists(meta.template_path):
-            prs = Presentation(meta.template_path)
+            prs = open_presentation(meta.template_path)
         else:
             prs = Presentation()
             prs.slide_width = Inches(meta.slide_width)

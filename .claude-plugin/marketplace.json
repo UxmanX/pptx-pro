@@ -6,14 +6,14 @@
     "url": "https://github.com/UxmanX"
   },
   "metadata": {
-    "description": "Official Claude Code plugin marketplace for pptx-pro — universal .pptx linting, OOXML validation, Markdown-to-PPTX, semantic blueprints, native editable charts, template optimization, and 13 MCP tools.",
-    "version": "0.2.0"
+    "description": "Official Claude Code plugin marketplace for pptx-pro — sandboxed .pptx/.potx linting, surgical deck editing, corporate template hydration, Markdown-to-PPTX, semantic blueprints, native editable charts, and 15 MCP tools.",
+    "version": "0.3.0"
   },
   "plugins": [
     {
       "name": "pptx-pro",
-      "description": "Universal .pptx linter & OOXML validator, 8 zero-coordinate semantic blueprints, 5 WCAG themes, Markdown-to-PPTX with native editable charts, closed-loop auto-patcher, MP4-stub optimizer, Agent Skill (skills/pptx-pro), and 13-tool MCP server (pptx-pro-mcp).",
-      "version": "0.2.0",
+      "description": "Sandboxed .pptx/.potx linter & OOXML validator, surgical deck editor, corporate .potx master template hydrator, 8 zero-coordinate semantic blueprints, 5 WCAG themes, Markdown-to-PPTX with native charts, MP4-stub optimizer, Agent Skill (skills/pptx-pro), and 15-tool MCP server (pptx-pro-mcp).",
+      "version": "0.3.0",
       "author": {
         "name": "Usman Saleem",
         "url": "https://github.com/UxmanX"

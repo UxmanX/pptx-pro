@@ -1,6 +1,6 @@
 # pptx-pro
 
-> Universal `.pptx` quality linter & OOXML integrity validator, direct `.pptx` auto-fixer, zero-coordinate Markdown-to-PPTX compiler, 8 semantic layout blueprints, 5 WCAG-AA themes, native editable PowerPoint charts, AABB collision & Pillow overflow auto-patcher, 36-byte ISO MP4-stub template shrinker, 16-command `--json` CLI, 13-tool MCP server (`pptx-pro-mcp`), and Agent Skill.
+> Sandboxed `.pptx`/`.potx` quality linter & OOXML integrity validator, surgical existing-deck editor, corporate `.potx` master template hydrator, direct `.pptx` auto-fixer, zero-coordinate Markdown-to-PPTX compiler, 8 semantic layout blueprints, 5 WCAG-AA themes, native editable PowerPoint charts, 36-byte ISO MP4-stub template shrinker, 18-command `--json` CLI, 15-tool sandboxed MCP server (`pptx-pro-mcp`), and Agent Skill.
 
 ## Install
 
@@ -12,19 +12,23 @@
 
 ## Core Capabilities
 
-1. **Universal `.pptx` Linter, Inspector & Direct Auto-Fixer (`pptx_pro.linter`)**: Audit *any* `.pptx` (from `python-pptx`, `PptxGenJS`, Google Slides, Gamma, Copilot, or PowerPoint) for ZIP/XML integrity, dangling `.rels` targets, orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, Pillow glyph-metrics text overflow, font sprawl, tiny text, and WCAG 2.1 contrast (`pptx-pro lint`, `inspect`, `fix` / MCP `lint_pptx_file`, `inspect_pptx_file`, `fix_pptx_file`).
+1. **Allowed-Root Path-Traversal Sandbox (`pptx_pro.security`)**: Strictly validates every MCP file/directory argument and nested DSL/edit/hydration path against `PPTX_PRO_ALLOWED_ROOTS` / `--allowed-root` (defaulting safely to `[cwd, tempdir]`).
+2. **Universal `.pptx`/`.potx` Linter, Inspector & Direct Auto-Fixer (`pptx_pro.linter`)**: Audit *any* `.pptx` or `.potx` for ZIP/XML integrity, dangling `.rels` targets, orphaned/oversized media, AABB shape collisions, out-of-bounds shapes, Pillow glyph-metrics text overflow, font sprawl, tiny text, and WCAG 2.1 contrast (`pptx-pro lint`, `inspect`, `fix` / MCP `lint_pptx_file`, `inspect_pptx_file`, `fix_pptx_file`).
+3. **Surgical Existing-Deck Editor & Corporate `.potx` Template Hydrator (`pptx_pro.editor`, `pptx_pro.hydrator`)**: Atomically edit existing decks (`replace_text`, `set_shape_text`, `set_notes`, `update_table_cell`, live `update_chart_data`, `add_element`, `add_slide`, `duplicate_slide`, `delete_slide`, `reorder_slides`) and hydrate corporate `.potx`/`.pptx` master templates preserving 100% of masters, placeholders, logos, fonts & theme colors (`pptx-pro edit`, `hydrate` / MCP `edit_pptx_deck`, `hydrate_pptx_template`).
 2. **Zero-Coordinate Markdown-to-PPTX, 8 Blueprints & 5 Curated Themes (`pptx_pro.markdown_parser`, `pptx_pro.layouts`, `pptx_pro.themes`)**: Compile Markdown decks (`pptx-pro from-markdown deck.md -o out.pptx`) or 8 collision-free 16:9 blueprints (`title_hero`, `section_divider`, `kpi_dashboard`, `chart_with_takeaways`, `two_column_comparison`, `data_table_slide`, `bento_grid`, `timeline_roadmap`) across 5 WCAG-AA themes (`modern_cobalt`, `midnight_dark`, `emerald_exec`, `warm_editorial`, `minimal_mono`).
 3. **Native Editable Charts, Rich Text & Speaker Notes (`pptx_pro.dsl`, `pptx_pro.compiler`)**: `ChartElement.render_mode="native"` emits real editable PowerPoint OOXML charts (with 300-DPI `"matplotlib"` fallback), alongside rich inline markdown (`**bold**`, `*italic*`, `` `code` ``), speaker notes, dark backgrounds, and subtle footers/slide numbers.
 4. **Stage A Geometry Auditor & Closed-Loop Auto-Patcher (`pptx_pro.geometry`, `pptx_pro.patcher`)**: Detect AABB element overlaps (IoU), 4-edge margin breaches, Pillow font-metrics text overflows, whitespace ratio, and visual balance; auto-resolve violations via surgical `shift`, `reposition`, `resize`, and `adjust_font` patches.
 5. **Render & Stage B Visual Audit (`pptx_pro.renderer`, `pptx_pro.auditor`)**: Render slides to PNG via LibreOffice + PyMuPDF (cross-platform) or PowerPoint COM (Windows), then optionally run 5-slide batched Gemini VLM or offline heuristic visual critique.
 6. **36-Byte ISO MP4-Stub Template Shrinker (`pptx_pro.template_optimizer`)**: Shrink bloated 500 MB templates to ~2 MB by replacing heavy videos with valid 36-byte ISO/IEC 14496-12 MP4 stubs (`ftyp` + `free`) and purging unreferenced `ppt/media/*` files with zero PowerPoint repair warnings.
 
-## CLI Commands (16 Subcommands, All Support `--json`)
+## CLI Commands (18 Subcommands, All Support `--json`)
 
-- `pptx-pro lint deck.pptx --json`: Lint any `.pptx` for OOXML, geometry, typography & WCAG contrast
-- `pptx-pro inspect deck.pptx --json`: Extract slides, shapes, tables, native charts, speaker notes, fonts & media
+- `pptx-pro lint deck.pptx --json`: Lint any `.pptx`/`.potx` for OOXML, geometry, typography & WCAG contrast
+- `pptx-pro inspect deck.potx --json`: Extract slides, master layout placeholder maps, `{{tags}}`, shapes, tables, native charts, speaker notes, fonts & media
+- `pptx-pro edit deck.pptx -o out.pptx --ops edits.json --json`: Apply 10 atomic edit operations to an existing `.pptx`/`.potx`
+- `pptx-pro hydrate corp.potx -o out.pptx --spec hydration.json --json`: Hydrate a corporate `.potx`/`.pptx` master template
 - `pptx-pro fix broken.pptx -o fixed.pptx --json`: Auto-repair out-of-bounds shapes & overflowing text on any `.pptx`
-- `pptx-pro from-markdown deck.md -o out.pptx [--theme ...] --json`: Compile Markdown straight to collision-free `.pptx`
+- `pptx-pro from-markdown deck.md -o out.pptx [--theme ...] [--template ...] --json`: Compile Markdown straight to collision-free `.pptx`
 - `pptx-pro themes --json`: List all 5 curated WCAG-AA design themes
 - `pptx-pro blueprints [--name ...] --json`: List all 8 zero-coordinate 16:9 layout blueprints
 - `pptx-pro schema --json`: Print Pydantic v2 JSON Schema for `PresentationDSL`
@@ -38,11 +42,13 @@
 - `pptx-pro optimize template.pptx -o slim.pptx --json`: Strip bloated videos via 36-byte ISO MP4 stubs & purge orphaned media
 - `pptx-pro improve legacy.pptx -o modern.pptx --theme modern_slate --json`: Restyle an existing `.pptx` deck
 
-## MCP Tools (`pptx-pro-mcp`, 13 Tools)
+## MCP Tools (`pptx-pro-mcp`, 15 Sandboxed Tools)
 
 - `lint_pptx_file`
 - `inspect_pptx_file`
 - `fix_pptx_file`
+- `edit_pptx_deck`
+- `hydrate_pptx_template`
 - `compile_markdown_deck`
 - `list_layout_blueprints`
 - `list_themes`

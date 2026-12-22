@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pptx-pro"
-version = "0.2.0"
-description = "Universal .pptx linter, OOXML integrity validator, native editable charts, Markdown-to-PPTX, 8 semantic blueprints, MP4-stub optimizer, CLI & 13 MCP tools."
+version = "0.3.0"
+description = "Sandboxed .pptx/.potx linter, surgical deck editor, corporate template hydrator, Markdown-to-PPTX, native charts, CLI & 15 MCP tools."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"

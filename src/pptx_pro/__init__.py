@@ -1,8 +1,9 @@
 """
-pptx-pro: Universal .pptx linter, OOXML integrity validator, zero-coordinate semantic
-layout blueprints, Markdown-to-PPTX compiler, native editable PowerPoint charts,
-AABB geometry collision auditor, closed-loop auto-patcher, MP4-stub template optimizer,
-CLI & 13-tool MCP server for AI-safe PowerPoint engineering.
+pptx-pro: Universal .pptx/.potx linter, OOXML integrity validator, surgical existing-deck
+editor, corporate .potx master template hydrator, zero-coordinate semantic layout
+blueprints, Markdown-to-PPTX compiler, native editable PowerPoint charts, AABB geometry
+collision auditor, closed-loop auto-patcher, MP4-stub template optimizer, CLI & sandboxed
+15-tool MCP server for AI-safe PowerPoint engineering.
 """
 
 from .auditor import (
@@ -46,6 +47,7 @@ from .dsl import (
     export_json_schema,
     parse_element,
 )
+from .editor import SUPPORTED_EDIT_OPS, edit_pptx_deck
 from .geometry import (
     BoundingBox,
     CollisionViolation,
@@ -57,6 +59,20 @@ from .geometry import (
     estimate_text_capacity,
     expand_slide_elements,
     find_font_path,
+)
+from .hydrator import (
+    apply_tag_replacements_to_slide,
+    convert_potx_to_pptx_bytes,
+    extract_layout_placeholders,
+    extract_template_theme_config,
+    find_slide_layout,
+    hydrate_template,
+    inspect_template,
+    is_potx_archive,
+    open_presentation,
+    replace_text_in_slide,
+    replace_text_in_text_frame,
+    scan_template_tags_in_presentation,
 )
 from .improver import PresentationImprover, improve_presentation_file
 from .layouts import (
@@ -88,6 +104,17 @@ from .renderer import (
     render_presentation,
     render_slides_to_png,
 )
+from .security import (
+    ALLOWED_ROOTS_ENV,
+    PathSecurityError,
+    describe_sandbox_status,
+    get_allowed_roots,
+    resolve_safe_path,
+    scoped_allowed_roots,
+    set_allowed_roots,
+    validate_dsl_paths,
+    validate_nested_dict_paths,
+)
 from .template_optimizer import (
     MINIMAL_MP4_STUB,
     MediaItem,
@@ -106,7 +133,7 @@ from .themes import (
     pick_accessible_text_color,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "__version__",
@@ -156,6 +183,32 @@ __all__ = [
     "lint_pptx_file",
     "inspect_pptx_file",
     "fix_pptx_file",
+    # Surgical Existing-Deck Editor
+    "SUPPORTED_EDIT_OPS",
+    "edit_pptx_deck",
+    # .potx Loader & Corporate Template Hydrator
+    "is_potx_archive",
+    "convert_potx_to_pptx_bytes",
+    "open_presentation",
+    "replace_text_in_text_frame",
+    "replace_text_in_slide",
+    "apply_tag_replacements_to_slide",
+    "scan_template_tags_in_presentation",
+    "extract_template_theme_config",
+    "extract_layout_placeholders",
+    "inspect_template",
+    "find_slide_layout",
+    "hydrate_template",
+    # Path-Traversal Security Sandbox
+    "ALLOWED_ROOTS_ENV",
+    "PathSecurityError",
+    "set_allowed_roots",
+    "get_allowed_roots",
+    "scoped_allowed_roots",
+    "resolve_safe_path",
+    "validate_dsl_paths",
+    "validate_nested_dict_paths",
+    "describe_sandbox_status",
     # Geometry
     "DeterministicGeometricAuditor",
     "BoundingBox",

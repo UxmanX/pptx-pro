@@ -1,8 +1,8 @@
 {
   "name": "pptx-pro",
   "displayName": "PPTX-Pro",
-  "version": "0.2.0",
-  "description": "Universal .pptx linter & OOXML validator, zero-coordinate semantic layout blueprints, Markdown-to-PPTX with native editable charts, AABB collision & Pillow overflow auto-patcher, MP4-stub template optimizer, and 13-tool MCP server.",
+  "version": "0.3.0",
+  "description": "Sandboxed .pptx/.potx linter & OOXML validator, surgical existing-deck editor, corporate .potx template hydrator, zero-coordinate semantic blueprints, Markdown-to-PPTX with native charts, MP4-stub shrinker, and 15-tool MCP server.",
   "author": {
     "name": "Usman Saleem",
     "url": "https://github.com/UxmanX"

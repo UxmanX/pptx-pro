@@ -613,6 +613,7 @@ def parse_markdown_to_dsl(
     markdown_text: str,
     *,
     theme: str = "modern_cobalt",
+    template_path: Optional[str] = None,
 ) -> PresentationDSL:
     """
     Parse a Markdown presentation string into a validated, collision-free PresentationDSL.
@@ -659,6 +660,7 @@ def parse_markdown_to_dsl(
     deck_title = frontmatter.get("title") or (
         slides[0].title or "Executive Presentation"
     )
+    resolved_template = template_path or frontmatter.get("template") or frontmatter.get("template_path") or None
     meta = PresentationMeta(
         title=deck_title,
         subtitle=frontmatter.get("subtitle", ""),
@@ -667,6 +669,7 @@ def parse_markdown_to_dsl(
         date=frontmatter.get("date", ""),
         theme_preset=resolved_theme_name,
         theme=theme_cfg,
+        template_path=resolved_template,
     )
     return PresentationDSL(meta=meta, slides=slides)
 
@@ -677,13 +680,14 @@ def compile_markdown_deck(
     *,
     theme: str = "modern_cobalt",
     auto_fix: bool = True,
+    template_path: Optional[str] = None,
 ) -> Tuple[bool, str, PresentationDSL]:
     """
     Parse a Markdown deck into PresentationDSL and compile it directly into a `.pptx` file.
 
     Returns `(success, message, dsl)`.
     """
-    dsl = parse_markdown_to_dsl(markdown_text, theme=theme)
+    dsl = parse_markdown_to_dsl(markdown_text, theme=theme, template_path=template_path)
     compiler = PresentationCompiler(dsl)
     ok, msg = compiler.compile(output_pptx, run_pre_check=True, auto_fix=auto_fix)
     return ok, msg, dsl

@@ -4,6 +4,20 @@ All notable changes to `pptx-pro` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-21
+
+### Security
+- **Allowed-Root Path-Traversal Sandbox (`pptx_pro.security`)**: Added centralized `resolve_safe_path()` using `Path.resolve()` + `is_relative_to()` + `os.path.commonpath()` with NUL-byte, Windows device-namespace, relative `..`, and symlink-escape rejection. Enforced across **every** MCP tool argument AND nested paths inside PresentationDSL specs (`meta.template_path`, `ImageElement.image_path`), Markdown frontmatter `template:`, edit operations, and hydration specs. Configurable via `PPTX_PRO_ALLOWED_ROOTS` or `pptx-pro-mcp --allowed-root` (safe default: `[cwd, tempdir]`; pinned to `/app:/tmp` in `Dockerfile`).
+
+### Added
+- **Surgical Existing-Deck Editor (`pptx_pro.editor`, CLI `pptx-pro edit`, MCP `edit_pptx_deck`)**:
+  - Atomic multi-operation editing on any existing `.pptx` or `.potx` without mutating the source file: formatting-preserving `replace_text` (across split XML runs, shapes, tables, and notes), `set_shape_text` (preserving styles or rendering rich markdown), `set_notes`, `update_table_cell`, `update_chart_data` (live native OOXML chart updates via `CategoryChartData`), `add_element`, `add_slide` (from any of the 8 semantic blueprints OR the deck's own Slide Master layout), `duplicate_slide` (with OOXML relationship remapping for zero dangling `.rels`), `delete_slide` (clean OPC `.rels` cleanup), and `reorder_slides`, plus optional post-edit `lint_pptx_file` scoring.
+- **Native `.potx` Loader & Corporate Master Template Hydrator (`pptx_pro.hydrator`, CLI `pptx-pro hydrate`, MCP `hydrate_pptx_template`)**:
+  - Transparent in-memory `.potx` / `.ppsx` content-type normalization (`open_presentation()`) so `python-pptx`, `lint_pptx_file`, `inspect_pptx_file`, `compiler.py`, `markdown_parser.py` (`--template`), and `editor.py` all handle `.potx` templates cleanly with zero corruption.
+  - Enriched `inspect_pptx_file()` with `is_potx`, `theme_fonts`, `template_tags` (`{{tag}}` / `<<tag>>`), and full native placeholder maps (`idx`, `name`, `placeholder_type`, bounding boxes) on every Slide Layout.
+  - `hydrate_template()` preserves 100% of corporate slide masters, layouts, logos, fonts, and `ppt/theme/theme1.xml` brand colors while replacing `{{tag}}` tokens across split XML runs and instantiating new slides filling native `TITLE`, `SUBTITLE`, `BODY`, `TABLE`, `CHART`, and `PICTURE` placeholders.
+- **MCP Server Upgrade (`pptx-pro-mcp`, 13 -> 15 Tools)**: Added `edit_pptx_deck` and `hydrate_pptx_template`, full TDQS-grade parameter schemas and MCP `ToolAnnotations`, `--allowed-root` CLI flag, and explicit `serverInfo.version` reporting.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added

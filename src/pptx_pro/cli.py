@@ -2,8 +2,8 @@
 cli.py - Unified Command-Line Interface for pptx-pro.
 
 Supports:
-  lint, inspect, fix, from-markdown, themes, blueprints, compile, audit, patch,
-  optimize, inventory, render, schema, sample, visual-audit, and improve —
+  lint, inspect, fix, edit, hydrate, from-markdown, themes, blueprints, compile,
+  audit, patch, optimize, inventory, render, schema, sample, visual-audit, and improve —
   every subcommand supports `--json` for machine-readable AI agent consumption.
 """
 
@@ -32,7 +32,9 @@ from .dsl import (
     TwoColumnSplitElement,
     export_json_schema,
 )
+from .editor import edit_pptx_deck
 from .geometry import DeterministicGeometricAuditor
+from .hydrator import hydrate_template
 from .improver import THEMES, PresentationImprover
 from .layouts import list_blueprints, normalize_blueprint_name
 from .linter import fix_pptx_file, inspect_pptx_file, lint_pptx_file
@@ -408,6 +410,44 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Minimum font size floor in pt when scaling down overflowing text (default: 9.0).",
     )
 
+    # edit
+    p_edit = subparsers.add_parser(
+        "edit",
+        parents=[json_parent],
+        help="Apply atomic edits (replace text, edit shapes/tables/charts, add/duplicate/delete/reorder slides) to any .pptx/.potx.",
+    )
+    p_edit.add_argument("source", help="Source .pptx or .potx file path.")
+    p_edit.add_argument("-o", "--output", required=True, help="Output modified .pptx file path.")
+    p_edit.add_argument(
+        "--ops",
+        required=True,
+        help="Path to JSON file or inline JSON array of edit operations.",
+    )
+    p_edit.add_argument(
+        "--no-lint",
+        action="store_true",
+        help="Skip post-edit lint score evaluation.",
+    )
+
+    # hydrate
+    p_hydrate = subparsers.add_parser(
+        "hydrate",
+        parents=[json_parent],
+        help="Hydrate a corporate .potx or .pptx master template with tags, native placeholders, tables, charts, and notes.",
+    )
+    p_hydrate.add_argument("template", help="Source corporate .potx or .pptx template file path.")
+    p_hydrate.add_argument("-o", "--output", required=True, help="Output hydrated .pptx file path.")
+    p_hydrate.add_argument(
+        "--spec",
+        required=True,
+        help="Path to JSON file or inline JSON hydration spec.",
+    )
+    p_hydrate.add_argument(
+        "--no-lint",
+        action="store_true",
+        help="Skip post-hydration lint score evaluation.",
+    )
+
     # from-markdown
     p_md = subparsers.add_parser(
         "from-markdown",
@@ -423,6 +463,10 @@ def _build_parser() -> argparse.ArgumentParser:
             "Curated design theme preset "
             f"({', '.join(THEME_PRESETS.keys())}; default: modern_cobalt or frontmatter theme)."
         ),
+    )
+    p_md.add_argument(
+        "--template",
+        help="Optional corporate .potx or .pptx master template file path.",
     )
     p_md.add_argument(
         "--no-auto-fix",
@@ -685,12 +729,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         if as_json:
             _emit_json(report.to_dict())
         else:
-            print(f"=== PPTX Inspection: {report.file_path} ===")
+            kind = "POTX Template" if report.is_potx else "PPTX Deck"
+            print(f"=== {kind} Inspection: {report.file_path} ===")
             print(
                 f"Slides: {report.slide_count} | Size: {report.file_size_bytes:,} bytes | "
                 f"Canvas: {report.slide_width_in:.3f}\" x {report.slide_height_in:.3f}\" ({report.aspect_ratio})"
             )
             print(f"Fonts: {', '.join(report.font_families) if report.font_families else 'None detected'}")
+            if report.template_tags:
+                print(f"Template Tags: {', '.join(report.template_tags)}")
             for s in report.slides:
                 notes_flag = " [notes]" if s.notes else ""
                 print(
@@ -722,6 +769,47 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"Saved repaired deck to {res['output_path']}")
         return 0
 
+    if cmd == "edit":
+        res = edit_pptx_deck(
+            source_pptx=args.source,
+            output_pptx=args.output,
+            operations=args.ops,
+            run_lint=not args.no_lint,
+        )
+        if as_json:
+            _emit_json({"success": True, **res})
+        else:
+            print("=== PPTX Deck Edit Complete ===")
+            print(
+                f"Operations applied: {res['operations_applied']} | "
+                f"Slides: {res['before_slide_count']} -> {res['after_slide_count']}"
+            )
+            if "lint_score" in res:
+                print(f"Post-edit Lint: {res['lint_score']}/100 (Grade {res['lint_grade']})")
+            print(f"Saved edited deck to {res['output_path']}")
+        return 0
+
+    if cmd == "hydrate":
+        res = hydrate_template(
+            template_path=args.template,
+            output_pptx=args.output,
+            hydration_spec=args.spec,
+            run_lint=not args.no_lint,
+        )
+        if as_json:
+            _emit_json({"success": True, **res})
+        else:
+            print("=== Corporate Template Hydration Complete ===")
+            print(
+                f"Slides: {res['total_slides']} ({res['existing_slides_kept']} kept, "
+                f"{res['slides_created']} created) | Placeholders filled: {res['placeholders_filled']} | "
+                f"Tags replaced: {res['tags_replaced']}"
+            )
+            if "lint_score" in res:
+                print(f"Post-hydration Lint: {res['lint_score']}/100 (Grade {res['lint_grade']})")
+            print(f"Saved hydrated deck to {res['output_path']}")
+        return 0
+
     if cmd == "from-markdown":
         abs_src = os.path.abspath(args.source)
         with open(abs_src, "r", encoding="utf-8") as f:
@@ -732,6 +820,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             output_pptx=abs_out,
             theme=args.theme,
             auto_fix=not args.no_auto_fix,
+            template_path=args.template,
         )
         saved_dsl_path: Optional[str] = None
         if args.save_dsl:
